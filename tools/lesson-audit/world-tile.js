@@ -12,14 +12,14 @@ const DAY = '2026-11-16';
   ['Math', 'ELA', 'Independent'].forEach(s => store.al_assignments.push({ id: 'W' + (++n), household_id: HID, kid_id: 'kid2', subject: s, title: 'Ryan ' + s, date: DAY, stage: 'practice', xp: 10, done: true, done_at: DAY + 'T10:00:00Z', review_status: 'approved', passage: PASS }));
   const view = () => page.evaluate(() => { const v = document.getElementById('view'); return v ? v.innerText : document.body.innerText; });
   const openRyan = async () => { const prof = await page.$$('text=Ryan'); if (prof.length) { try { await prof[0].click(); } catch (e) { } await page.waitForTimeout(2000); } };
-  await page.clock.setFixedTime(new Date(DAY + 'T14:00:00-05:00'));
+  await page.clock.setFixedTime(new Date(DAY + 'T15:10:00-05:00'));
   await page.reload(); await page.waitForTimeout(5000);
   /* the app also makes its own lessons for the day; finish and approve every one of Ryan's so the whole day is checked */
   store.al_assignments.forEach(r => { if (r.kid_id === 'kid2' && r.date === DAY) { r.done = true; r.review_status = 'approved'; } });
   await page.evaluate(() => window.__fa.syncAll(true)); await page.waitForTimeout(1500);
   await openRyan();
   let t = await view();
-  ok('at 2pm with everything checked, the school-done screen shows', /School is done/.test(t), t.slice(0, 80));
+  ok('at 3:10pm with everything checked, the school-done screen shows', /School is done/.test(t), t.slice(0, 80));
   ok('the school-done screen has an Open Forge World button', await page.$('#sdWorld') !== null);
   if (!(await page.$('#sdWorld'))) { console.log(results.join('\n')); console.log('VIEW:', t.slice(0, 300)); process.exit(1); }
   await page.click('#sdWorld'); await page.waitForTimeout(2500);

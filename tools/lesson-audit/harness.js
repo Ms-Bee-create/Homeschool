@@ -38,13 +38,21 @@ exports.open = async function(opts){
   const errors = [];
   page.on('pageerror', e=>errors.push(e.message));
   await page.route('**/cdn.jsdelivr.net/**', r=>r.fulfill({contentType:'application/javascript', body:fs.readFileSync(SBJS,'utf8')}));
+  /* jsonb "contains", as the database does it: every part of want is found somewhere in have. */
+  function holds(have, want){
+    if(Array.isArray(want)) return Array.isArray(have) && want.every(w=>have.some(h=>holds(h,w)));
+    if(want && typeof want==='object') return !!have && typeof have==='object' && !Array.isArray(have) && Object.keys(want).every(k=>holds(have[k],want[k]));
+    return have===want;
+  }
+  function stable(v){ return JSON.stringify(v, (k,x)=>x && typeof x==='object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o,n)=>{ o[n]=x[n]; return o; }, {}) : x); }
   function match(row, q){
     for(const [k,v] of q){
       if(k==='or'){ const ok = v.replace(/^\(|\)$/g,'').split(',').some(c=>{ const parts=c.split('.'), col=parts[0], op=parts[1], val=parts.slice(2).join('.'), cur=row[col]; if(op==='is'&&val==='null') return cur==null; if(op==='neq') return String(cur)!==val; if(op==='eq') return String(cur)===val; return false; }); if(!ok) return false; continue; }
       if(['select','order','limit','offset','on_conflict','columns'].includes(k)) continue;
       let m;
       if(v==='is.null'){ if(row[k]!=null) return false; }
-      else if((m=v.match(/^eq\.(.*)$/))){ if(String(row[k])!==m[1]) return false; }
+      else if((m=v.match(/^(not\.)?cs\.([\[{].*)$/))){ if(row[k]==null) return false; if(holds(row[k], JSON.parse(m[2]))===!!m[1]) return false; }
+      else if((m=v.match(/^eq\.(.*)$/))){ if(row[k] && typeof row[k]==='object'){ if(stable(row[k])!==stable(JSON.parse(m[1]))) return false; } else if(String(row[k])!==m[1]) return false; }   // jsonb equality ignores key order
       else if((m=v.match(/^in\.\((.*)\)$/))){ if(!m[1].split(',').map(s=>s.replace(/^"|"$/g,'')).includes(String(row[k]))) return false; }
     }
     return true;
