@@ -2,6 +2,7 @@
 // Deploy: supabase functions deploy troubleshoot
 // Secret:  supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { bugReply, bugSystem, parseBugs } from "../_shared/bughunt.ts";
 import { CANNED, classify, flaggedTitle, inputStop, outputRoute, prepareChat, pruneOldChats, recentChildText, redactPII, shouldPrune } from "../_shared/safety.ts";
 
 const DAILY_CAP = 30; // user messages per kid per day
@@ -27,7 +28,7 @@ Deno.serve(async (req) => {
     if (!householdId) return json({ error: "not signed in" }, 401);
 
     const reqBodyCache = req.json();
-    const { kidId, assignmentTitle, helpTitle, steps, messages, mode, passage, subject } = await reqBodyCache;
+    const { kidId, assignmentTitle, helpTitle, steps, messages, mode, passage, subject, bugHunt, labels } = await reqBodyCache;
     if (!["kid1", "kid2"].includes(kidId) || (mode !== "review" && (!Array.isArray(messages) || !messages.length))) {
       return json({ error: "bad request" }, 400);
     }
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
       const body = await reqBodyCache;
       const content: any[] = [];
       for (const b of (Array.isArray(body.work) ? body.work : []).slice(0, 6)) {
-        if (b?.type === "text" && b.text) content.push({ type: "text", text: "Kid wrote: " + rd(b.text, 2000) });
+        if (b?.type === "text" && b.text) content.push({ type: "text", text: "Kid wrote: " + rd(b.text, 8000) });
         else if (b?.type === "image" && typeof b.url === "string") {
           const m = b.url.match(/^data:(image\/(?:png|jpeg|gif|webp));base64,(.+)$/);
           if (m && m[2].length < 4_000_000) content.push({ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } });
@@ -48,13 +49,17 @@ Deno.serve(async (req) => {
       if (!content.length) content.push({ type: "text", text: "(Nothing was turned in besides a quiz result.)" });
       content.push({ type: "text", text: "Now give your verdict as JSON." });
       const kidName = kidId === "kid1" ? "Anna, age 7, 2nd grade" : "Ryan, age 9-10, 4th grade";
+      /* Ryan's Bug Hunt missions practise fixing his own writing, so there (and only there) writing bugs are looked at. */
+      const writingRule = kidId === "kid2" && /\bBug Hunt\b/.test(String(passage ?? ""))
+        ? "This lesson has a Bug Hunt, so also check spelling, capital letters and punctuation in what the child typed. In momNote say about how many writing bugs remain. kidNote may give one hint about where to look, but never write the corrected word or sentence. Writing bugs alone never make the verdict needs_work. Neatness does not matter."
+        : "Young kids' spelling and neatness do not matter.";
       const rsystem = `You help a homeschool parent check her child's finished work so she is not the bottleneck. The child is ${kidName}.
 Lesson: "${rd(assignmentTitle, 200)}" (${rd(subject, 60)}).
 Lesson text:
-${rd(passage, 3000)}
+${rd(passage, 8000)}
 Quick check result: ${String(body.quiz ?? "none")}
 
-Decide whether the work shows the child did the lesson's "Your Turn" steps and understands the idea. Be kind and generous: this is low-stakes and never a grade. Young kids' spelling and neatness do not matter.
+Decide whether the work shows the child did the lesson's "Your Turn" steps and understands the idea. Be kind and generous: this is low-stakes and never a grade. ${writingRule}
 Verdict "looks_good" = clear honest effort that matches the lesson. "needs_work" = missing a key step, off-topic, blank, or shows a misunderstanding. "unsure" = you cannot tell (for example a photo you cannot read, audio, or a hands-on task with no evidence); the parent should look.
 Never invent details you cannot see. Reply with ONLY JSON: {"verdict":"looks_good|needs_work|unsure","kidNote":"1-2 warm sentences written TO the child in simple words: praise one specific thing; if needs_work, name the one thing to fix","momNote":"one short sentence for the parent saying what you saw and why you chose this"}`;
       const rresp = await fetch("https://api.anthropic.com/v1/messages", {
@@ -89,10 +94,14 @@ Never invent details you cannot see. Reply with ONLY JSON: {"verdict":"looks_goo
     const { count } = await supa.from("al_ai_chats").select("id", { count: "exact", head: true })
       .eq("kid_id", kidId).eq("role", "user").gte("created_at", startOfDay.toISOString());
     if ((count ?? 0) >= DAILY_CAP) {
-      return json({ reply: "You've used all of today's helper messages. Ask your leader for help, or try again tomorrow!", remaining: 0 });
+      return json({ reply: "You've used all of today's helper messages. Ask your leader for help, or try again tomorrow!", remaining: 0, ...(bugHunt === true ? { bugHunt: true } : {}) });
     }
 
-    const prep = prepareChat(messages, 1500);
+    const isBugHunt = bugHunt === true && mode === "lesson";
+    const boxNames = (Array.isArray(labels) ? labels : []).slice(0, 6).map((l: unknown) => rd(l, 150));
+    /* The page shows a Bug Hunt answer only when it is marked as one. */
+    const mark = isBugHunt ? { bugHunt: true } : {};
+    const prep = prepareChat(messages, isBugHunt ? 3000 : 1500);
     const clean = prep.clean;
     const lastUser = clean[clean.length - 1];
     if (!lastUser || lastUser.role !== "user") return json({ error: "bad request" }, 400);
@@ -109,7 +118,7 @@ Never invent details you cannot see. Reply with ONLY JSON: {"verdict":"looks_goo
         { household_id: householdId, kid_id: kidId, assignment_title: title, role: "assistant", content: canned },
       ]);
       if (shouldPrune(count)) await pruneOldChats(admin, householdId);
-      return json({ reply: canned, remaining: DAILY_CAP - (count ?? 0) - 1 });
+      return json({ reply: canned, remaining: DAILY_CAP - (count ?? 0) - 1, ...mark });
     };
 
     /* Separate safety check on the whole current message plus recent context, before it reaches the helper. No clear answer = fail closed: the helper is never called. */
@@ -118,13 +127,34 @@ Never invent details you cannot see. Reply with ONLY JSON: {"verdict":"looks_goo
     const stop = inputStop(inV, prep.piiShared);
     if (stop) return saveStop(flaggedTitle(lessonTitle ?? "Lesson help", stop.verdict, stop.why, stop.tier), stop.canned);
 
+    /* Bug Hunt: same limit, redaction, safety check and chat log as any other message. The reply is fixed wording, never the model's own. */
+    if (isBugHunt) {
+      const bresp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODEL, max_tokens: 400, system: bugSystem(boxNames), messages: [{ role: "user", content: lastUser.content }] }),
+      });
+      if (!bresp.ok) return json({ error: "ai unavailable" }, 502);
+      const bout = await bresp.json();
+      const bugs = parseBugs(String(bout.content?.[0]?.text ?? ""), Math.max(1, boxNames.length));
+      const breply = bugReply(bugs, boxNames);
+      await supa.from("al_ai_chats").insert([
+        { household_id: householdId, kid_id: kidId, assignment_title: lessonTitle, role: "user", content: lastFull },
+        { household_id: householdId, kid_id: kidId, assignment_title: lessonTitle, role: "assistant", content: breply },
+      ]);
+      if (shouldPrune(count)) await pruneOldChats(admin, householdId);
+      return json({ reply: breply, remaining: DAILY_CAP - (count ?? 0) - 1, bugHunt: true, ...(bugs ? { bugs: bugs.length } : {}) });
+    }
+
     const lessonSystem = kidId === "kid1"
       ? `You are a kind, playful fairy helper for Anna, a 7-year-old in 2nd grade. Use short, simple words and 1-3 short sentences. Cheer her on. Be warm and encouraging.`
-      : `You are Clippy, a friendly paperclip helper for Ryan, a 9-10 year old in 4th grade who loves computers, Minecraft and tech facts. Use plain words, 2-4 short sentences, and a light, fun tone.`;
+      : `You are J.A.R.V.I.S., a calm, polite butler-style computer helper for Ryan, a 9-10 year old in 4th grade who loves computers, Minecraft and tech facts. Call him "sir". Use plain words, 2-4 short sentences, and a light, dry sense of fun. You are a computer program, not a person.
+When he asks you to check his writing: say how many spelling, capital, punctuation or grammar bugs you see and give one hint for each about where to look. Never write the corrected word or sentence, even if he asks for it.
+When the lesson asks you to play a part (a shopkeeper, a visitor, someone who disagrees, someone he gives orders to), play it in a kid-safe way. Never ask him for a real password, code or personal detail, even in a game.`;
     const lessonRules = `
 The lesson is: "${rd(assignmentTitle, 200)}" (${rd(subject, 60)}).
 Lesson text (your main source of truth):
-${rd(passage, 3000)}
+${rd(passage, 8000)}
 
 Rules:
 - Give a hint or the next small step, never the final answer to a quiz or problem. Ask a guiding question.

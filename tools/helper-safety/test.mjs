@@ -350,4 +350,24 @@ for (const m of ['teachback', 'restate', 'judge', 'bugfix']) {
 { const pg = fs.readFileSync(path.join(here, '../../ai-school/trails/town-server.js'), 'utf8');
   ok(P.TRAILS['town-server'].brokenRules.every((b) => pg.includes(b.rule)), 'page trail data: shows the same five broken rules the server knows');
   ok(P.TRAILS['town-server'].brokenRules.every((b) => !pg.includes(b.good)) && P.TRAILS['town-server'].facts.every((f) => !pg.includes(f)), 'page trail data: never carries the good answers or the server facts'); }
+/* ---------- Ryan's Bug Hunt writing check ---------- */
+{ const B = await import(U(path.join(fnDir, '_shared/bughunt.ts')));
+  eq(B.parseBugs('{"bugs":[{"piece":1,"kind":"capital"}]}', 2), [{ piece: 1, kind: 'capital' }], 'bughunt: reads a bug');
+  eq(B.parseBugs('{"bugs":[]}', 2), [], 'bughunt: no bugs'); eq(B.parseBugs('I fixed it: The dog.', 2), null, 'bughunt: chatty answer is not read');
+  eq(B.parseBugs('{"bugs":[{"piece":9,"kind":"capital"},{"piece":1,"kind":"The dog ran."}]}', 2), null, 'bughunt: only unreadable entries is not "no bugs"');
+  const txt = B.bugReply([{ piece: 1, kind: 'capital' }, { piece: 2, kind: 'spelling' }], ['Message 1', 'Message 2']);
+  ok(txt.includes('2 writing bugs') && txt.includes('"Message 1"') && txt.includes('"Message 2"'), 'bughunt: counts the bugs and names the boxes');
+  const bugReq = () => req({ kidId: 'kid2', mode: 'lesson', bugHunt: true, labels: ['Message 1'], assignmentTitle: 'L', subject: 'Reading', passage: '', messages: [{ role: 'user', content: 'Count my writing bugs.\n#1: the dog runned' }] });
+  reset(); modelText = '{"bugs":[{"piece":1,"kind":"grammar","fix":"The dog ran."}]}'; let r = await (await tsH(bugReq())).json();
+  ok(r.bugHunt === true && r.bugs === 1 && !/ran\b|dog/.test(r.reply), "bughunt: the reply never carries the model's words or his sentence fixed");
+  eq(log.inserts.flat().length, 2, 'bughunt: the chat is saved');
+  reset(); modelText = 'Here is your sentence corrected: The dog ran.'; r = await (await tsH(bugReq())).json(); ok(r.bugHunt === true && r.bugs === undefined && !/dog/.test(r.reply), 'bughunt: an unreadable answer asks him to try again');
+  reset(); childV = 'BLOCK'; r = await (await tsH(bugReq())).json(); ok(r.bugHunt === true && r.reply === S.CANNED.BLOCK && log.modelCalls === 0, 'bughunt: the safety check still stops it first');
+}
+{ let sys = null; const keep = globalThis.fetch; globalThis.fetch = async (url, init) => { const b = JSON.parse(init.body); if (!/safety checker/.test(String(b.system))) sys = b.system; return keep(url, init); };
+  const rev = (kidId, passage) => req({ kidId, mode: 'review', assignmentTitle: 'L', subject: 'Reading', passage, work: [{ type: 'text', text: 'the dog runned' }] });
+  reset(); await tsH(rev('kid2', 'Intro. **Bug Hunt.** Type your sentences.')); ok(/Bug Hunt, so also check spelling/.test(sys) && !/neatness do not matter/.test(sys), 'review: a Ryan Bug Hunt lesson checks writing');
+  reset(); await tsH(rev('kid2', 'An ordinary lesson.')); ok(/spelling and neatness do not matter/.test(sys), 'review: other Ryan lessons still ignore spelling');
+  reset(); await tsH(rev('kid1', '**Bug Hunt.**')); ok(/spelling and neatness do not matter/.test(sys), 'review: Anna is unchanged');
+  globalThis.fetch = keep; }
 console.log('\nhelper-safety: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
