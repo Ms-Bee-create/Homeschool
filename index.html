@@ -568,6 +568,8 @@ body.ryan-skin .hm-tile{border-radius:0;background:#d4d0c8;color:#000;box-shadow
 body.ryan-skin .hm-tile small{color:#3d3d3d;font-family:"JetBrains Mono",monospace;font-weight:500}
 body.ryan-skin .hm-ic{background:#fff;padding:6px 10px;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf}
 /* day plan bar (Today + lesson page) and the calm "school's done" screen */
+.jarvis-panel{position:fixed;right:12px;bottom:136px;z-index:45;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 148px);max-height:min(520px,calc(100dvh - 148px));overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:var(--raised,#fff);color:var(--text);border:2px solid #38bdf8;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media (max-height:520px){ .jarvis-panel{top:8px;bottom:8px;right:84px;width:min(380px,calc(100vw - 96px));max-height:none} }
 .plan-bar{border-radius:16px;padding:12px 14px;margin-bottom:12px;background:var(--raised);border:2px solid var(--border);box-shadow:var(--shadow)}
 .plan-bar.warn{border-color:var(--gold);background:var(--gold-soft)}
 .plan-bar.screenoff{border-color:var(--teal);background:var(--teal-soft)}
@@ -2014,7 +2016,7 @@ var SD_BLOCKS = [
   {key:"sd_faith", s:840, e:870, kind:"work", icon:"✝️", label:"Faith", anna:{label:"Faith", icon:"📖"}},
   {key:"sd_reset", s:870, e:905, kind:"work", icon:"🛠️", label:"Workshop", anna:{label:"My Choice Time", icon:"🎨"}}
 ];
-/* Ryan's Friday is Museum Night: same clock, different names. */
+/* Ryan's Museum Night (a day whose lessons include the game, exhibit or tour): same clock, different names. */
 var SD_FRIDAY_RYAN = {sd_indep:"Night Guard game", sd_finish:"Workshop: set up your exhibit", sd_reset:"Museum Night tour"};
 var SD_START = 570, SD_CHECKS = [630, 825], SD_END_WORK = 905, SD_END_DAY = 905;
 /* How much estimated lesson time each window holds before it says "may run long". */
@@ -2047,11 +2049,26 @@ function sdClock(now){
 }
 function sdIsSchoolDay(clk){ return clk.dow>=1 && clk.dow<=5 && !isDayOffIso(clk.iso); }
 function sdBlockIdx(mins){ for(var i=0;i<SD_BLOCKS.length;i++){ if(mins>=SD_BLOCKS[i].s && mins<SD_BLOCKS[i].e) return i; } return -1; }
-function sdBlockFor(kidId, key){
+/* Each Museum Night name is used only when the row it names is on that date. */
+function sdMuseumDay(kidId, iso, key){
+  if(kidId!=="kid2") return false;
+  var have = {};
+  assignmentsFor(kidId, iso).forEach(function(a){ if(a.reviewStatus!=="retired" && a.block) have["b:"+a.block] = true; });
+  if(key==="sd_indep") return !!have["b:game"];
+  if(key==="sd_finish") return !!(have["b:exhibit"] || (have["b:workshop"] && have["b:tour"]));
+  if(key==="sd_reset") return !!have["b:tour"];
+  return false;
+}
+/* The clock block for one lesson on a day. Today, the printed sheet and the old per-kid view all ask here. */
+function sdSlotKey(a, tourDay){
+  var key = own(SD_SLOT, a.block || "") || own(SD_SLOT, blockKeyFor(a)) || "sd_indep";
+  return (a.block==="workshop" && tourDay) ? "sd_finish" : key;
+}
+function sdBlockFor(kidId, key, iso){
   for(var i=0;i<SD_BLOCKS.length;i++){
     var b = SD_BLOCKS[i]; if(b.key!==key) continue;
     var t = (kidId==="kid1" && b.anna) ? b.anna : b;
-    var label = (kidId==="kid2" && SD_FRIDAY_RYAN[b.key] && sdClock().dow===5) ? SD_FRIDAY_RYAN[b.key] : t.label;
+    var label = (SD_FRIDAY_RYAN[b.key] && sdMuseumDay(kidId, iso || todayISO(), b.key)) ? SD_FRIDAY_RYAN[b.key] : t.label;
     return {key:b.key, s:b.s, e:b.e, kind:b.kind, protect:!!b.protect, check:!!b.check, label:label, icon:t.icon, idx:i};
   }
   return null;
@@ -2077,25 +2094,28 @@ function sdNeedsGrownUp(a){
 function sdAssign(kidId, list){
   var by = {}, why = {}, used = {}, long = {};
   SD_BLOCKS.forEach(function(b){ by[b.key] = []; used[b.key] = 0; });
-  var order = getBlockOrder(kidId), units = [], groups = {}, plain = {};
+  var order = getBlockOrder(kidId), units = [], groups = Object.create(null), plain = {};
   list.forEach(function(a){
     if(a.choiceGroup){ if(groups[a.choiceGroup]){ groups[a.choiceGroup].members.push(a); return; } }
     var u = {head:a, members:[a]};
     if(a.choiceGroup) groups[a.choiceGroup] = u;
     units.push(u);
   });
-  units.forEach(function(u){ u.rank = order.indexOf(blockKeyFor(u.head)); if(u.rank<0) u.rank = 99; u.why = sdNeedsGrownUp(u.head); u.est = estMinutesFor(u.head); });
+  units.forEach(function(u){
+    u.rank = order.indexOf(blockKeyFor(u.head)); if(u.rank<0) u.rank = 99; u.est = estMinutesFor(u.head);
+    u.why = [];
+    u.members.forEach(function(m){ sdNeedsGrownUp(m).forEach(function(w){ if(u.why.indexOf(w)<0) u.why.push(w); }); });
+  });
   units.sort(function(x, y){ return (x.rank-y.rank) || String(x.head.title||"").localeCompare(String(y.head.title||"")) || String(x.head.id||"").localeCompare(String(y.head.id||"")); });
   /* On a day with a Museum Night tour, the tour has the 2:30 block, so the "workshop" (set up your exhibit) takes 1:05. */
   var tourDay = list.some(function(a){ return a.block==="tour"; });
   units.forEach(function(u){
-    var a = u.head, own = !!(a.block && SD_SLOT[a.block]);
-    var key = SD_SLOT[own ? a.block : blockKeyFor(a)] || "sd_indep";
-    if(a.block==="workshop" && tourDay) key = "sd_finish";
-    if(!own && key==="sd_indep" && u.why.some(function(w){ return w==="grown-up wording" || w==="install help" || w==="live lesson"; })) key = "sd_reset";
+    var a = u.head, mine = isMissionLesson(a) && !!own(SD_SLOT, a.block || "");   // only a hand-planned mission lesson is fixed in place
+    var key = sdSlotKey(a, tourDay);
+    if(!mine && key==="sd_indep" && u.why.length) key = "sd_reset";
     u.members.forEach(function(m){ by[key].push(m); why[m.id] = u.why; });
     used[key] += u.est;
-    if(!own) plain[key] = true;
+    if(!mine) plain[key] = true;
   });
   /* Hand-planned mission blocks are not flagged "may run long". */
   Object.keys(SD_CAP).forEach(function(k){ if(plain[k] && used[k] > SD_CAP[k]) long[k] = true; });
@@ -2178,6 +2198,22 @@ function sdBrainBreak(kidId, iso){
   var ideas = ((PLAN_IDEAS[kidId] || {}).move) || [];
   return {video:v, idea: ideas.length ? ideas[n % ideas.length] : "Stretch, get a drink of water, and take three slow breaths."};
 }
+function sdGatherOf(a){
+  var m = String(a.passage||"").match(/Gather first\**\s*[\u2014:.-]\**\s*([^\n]*)/);
+  if(!m) return "";
+  return mdPlain(m[1].split(/(?<=[a-z0-9)]\.)\s+(?=[A-Z])/).filter(function(x){ return !/^(Lab book|Take a screenshot|Use your notes|Read the)/i.test(x.trim()); }).join(" "));
+}
+/* What to get ready for the lessons still to come today. */
+function sdGatherCard(A, cur){
+  var sup = [];
+  SD_BLOCKS.forEach(function(b, i){ if(i<=cur) return; sdLeftOf(A.by[b.key]||[]).forEach(function(a){ var g = sdGatherOf(a); if(g) sup.push({t:displayTitle(a), g:g}); }); });
+  if(!sup.length) return null;
+  var c = sdMk("div", "margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--paper)");
+  c.className = "sd-gather";
+  c.innerHTML = '<div style="font-weight:800;margin-bottom:4px">\uD83E\uDDFA Gather first</div>'+sup.map(function(x){ return '<div style="font-size:14.5px;padding:3px 0"><b>'+escapeHtml(x.t)+'</b>: '+escapeHtml(x.g)+'</div>'; }).join("");
+  return c;
+}
+
 /* ---- Chores. Home Quest lives in the Momma Money tables of the same project. The kid's chore list is read from home_jobs, and (11 Nov 2026, Mom) a chore is checked off right here: the app writes the
    same one row to home_job_logs that Home Quest writes when a kid taps Done (status "submitted", the job's xp). Mom approves it in Momma Money as before; nothing is approved or paid from this app. ---- */
 var sdChores = {rows:null, iso:null, tried:0, loading:false};
@@ -2187,12 +2223,12 @@ function sdChoreBlock(r){
   if(/before\s*9/i.test(t)) return "sd_launch";
   if(/9:50|movement/i.test(t)) return "sd_gather";
   if(/12:00|lunch/i.test(t)) return "sd_lunch";
-  if(/12:30|home quest/i.test(t)) return "sd_finish";
+  if(/12:30|home quest/i.test(t)) return "sd_lunch";   // 12:30 is lunch on the new day, not the 1:05 research block
   if(/1:40|reset/i.test(t)) return "sd_reset";
   if(/before\s*7|evening/i.test(t)) return "";
   var s = String(r.slot||"");
   if(s==="morning") return "sd_launch";
-  if(s==="after_school") return "sd_finish";
+  if(s==="after_school") return "sd_reset";
   return "";
 }
 function sdChoresLoad(){
@@ -2444,6 +2480,24 @@ document.addEventListener("pointerdown", function(){ if(sdSoundPref() && !sdAudi
 /* ---- The kid's top bar, the clock tick, and the Today view ---- */
 function sdLeftCount(kidId){ return sdLeftOf(assignmentsFor(kidId, todayISO())).length; }
 function sdMk(tag, css, html){ var e = document.createElement(tag); if(css) e.style.cssText = css; if(html!=null) e.innerHTML = html; return e; }
+var SD_PROTECT = {s:690, e:750};
+/* When a hand-planned mission lesson is meant to happen, for the views that have no clock blocks. */
+function sdPlannedAt(a){
+  if(!a || !a.date || !isMissionLesson(a)) return "";
+  var tour = assignmentsFor(a.kidId, a.date).some(function(x){ return x.block==="tour"; }), at = sdBlockFor(a.kidId, sdSlotKey(a, tour), a.date);
+  return at ? fmtClock(at.s) : "";
+}
+function sdQuietLines(m, iso){
+  var goal = sdQuietGoal(iso || todayISO()), into = Math.floor(m - SD_PROTECT.s);
+  return '<div class="pb-switch">'+(into < goal ? "Mom is working. Quiet goal today: "+goal+" minutes. Stuck? Look again, ask the helper, then Ask for Help." : "You made it past your quiet goal! Mom's work hour lasts until "+fmtClock(SD_PROTECT.e)+".")+'</div>'+
+    '<div class="pb-switch">Hurt or scared? Go and find a grown-up right now.</div>';
+}
+function sdWaitNotice(){
+  var d = sdMk("div", "font-size:13.5px;font-weight:700;padding:8px 12px;border-radius:12px;border:2px solid var(--coral);background:var(--coral-soft);margin-bottom:8px",
+    "Some steps here need a grown-up. Do the parts you can do alone now. Save those steps until after "+fmtClock(SD_PROTECT.e)+".");
+  d.className = "sd-waitsteps";
+  return d;
+}
 function sdBarEl(kidId, st){
   st = st || planNow(kidId, new Date());
   if(!st.sd || st.phase!=="running") return null;
@@ -2456,11 +2510,7 @@ function sdBarEl(kidId, st){
     '<div class="pb-left">'+st.minsLeft+' min left</div></div>'+
     '<div class="pb-track"><div class="pb-fill" style="width:'+Math.round(frac*100)+'%"></div></div>';
   if(b.kind==="break") html += '<div class="pb-switch">'+(b.key==="sd_lunch" ? "Lunch time. Screens off, eat, and move your body." : "Break time. Have a snack or move your body. No work right now.")+'</div>';
-  else if(b.protect){
-    var goal = sdQuietGoal(st.iso || todayISO()), into = Math.floor(st.m - b.s);
-    html += '<div class="pb-switch">'+(into < goal ? "Mom is working. Quiet goal today: "+goal+" minutes. Stuck? Look again, ask the helper, then Ask for Help." : "You made it past your quiet goal! Mom may check in now.")+'</div>';
-    html += '<div class="pb-switch">Hurt or scared? Go and find a grown-up right now.</div>';
-  }
+  else if(b.protect) html += sdQuietLines(st.m, st.iso);
   var chk = (b.kind==="work") ? sdMomChecksText(st.m, anna) : "";
   if(chk) html += '<div class="pb-next">'+escapeHtml(chk)+'</div>';
   if(nxt) html += '<div class="pb-next">Next: '+nxt.icon+' '+escapeHtml(nxt.label)+' at '+fmtClock(nxt.s)+'</div>';
@@ -2509,7 +2559,15 @@ function sdLessonRows(kidId, lessons, iso, host, cap){
     if(sdIsSkipped(a, iso)){ var tag = sdMk("div", "font-size:12px;color:var(--text-dim);margin:0 0 6px 44px", "Saved for Mom's check"); host.appendChild(r); host.appendChild(tag); }
     else host.appendChild(r);
   });
-  if(units > 0 && todo.length > shown.length) host.appendChild(sdMk("div", "font-size:13px;margin:6px 2px", "✨ "+Math.max(1, units-shown.length)+" more coming up after these. One thing at a time."));
+  if(units > 0 && todo.length > shown.length){
+    var rest = todo.slice(shown.length), more = document.createElement("details"); more.className = "sd-more";
+    var mk = detailsOpenKey("sd", kidId, false, "more-"+iso+"-"+rest[0].id);
+    more.innerHTML = '<summary style="cursor:pointer;font-size:13px;margin:6px 2px;min-height:44px;display:flex;align-items:center">✨ '+Math.max(1, units-shown.length)+' more coming up after these. One thing at a time. (Tap to see them.)</summary>';
+    var filled = false, fill = function(){ if(!filled && more.open){ filled = true; rest.forEach(function(a){ more.appendChild(taskRow(a)); }); } };
+    if(isDetailsOpen(mk)){ more.open = true; fill(); }
+    more.addEventListener("toggle", function(){ setDetailsOpen(mk, more.open); fill(); });
+    host.appendChild(more);
+  }
   if(cap!=null){ if(dn.length) host.appendChild(sdMk("div", "font-size:13px;margin:6px 2px;color:var(--success)", "✅ "+dn.length+" done"+(dn.length===1?"":" so far"))); }
   else dn.forEach(function(a){ host.appendChild(taskRow(a)); });
   return todo;
@@ -2655,15 +2713,18 @@ function renderSharedToday(kidId, iso, st){
       body.appendChild(ld0);
     }
     var mine = A.by[curB.key] || [], rowsHost = sdMk("div", "");
-    var pool = carried.filter(function(x){ return !x.launch; }), shownPool = 0;
-    if(pool.length){
-      body.appendChild(sdMk("div", "font-size:12.5px;font-weight:700;margin:8px 2px 4px;color:var(--text-dim)", "Still to do from earlier"));
-      var ph = sdMk("div", ""); body.appendChild(ph);
-      var t1 = sdLessonRows(kidId, pool, iso, ph, anna ? 2 : null);
-      shownPool = anna ? Math.min(2, t1.length) : t1.length;
-    }
+    var pool = carried.filter(function(x){ return !x.launch; });
+    if(curB.protect && sdLeftOf(mine).some(function(a){ return (A.why[a.id]||[]).length; })) body.appendChild(sdWaitNotice());
     body.appendChild(rowsHost);
-    var todo = sdLessonRows(kidId, mine, iso, rowsHost, anna ? Math.max(0, 2 - shownPool) : null);
+    var shownMine = sdLessonRows(kidId, mine, iso, rowsHost, anna ? 2 : null).length;
+    if(pool.length){
+      var pd = document.createElement("details"); pd.className = "sd-earlier"; pd.style.cssText = "margin-top:8px";
+      var pk = detailsOpenKey("sd", kidId, false, "earlier-"+iso+"-"+curB.key); if(isDetailsOpen(pk) || !sdLeftOf(mine).length) pd.open = true;
+      pd.addEventListener("toggle", function(){ setDetailsOpen(pk, pd.open); });
+      pd.innerHTML = '<summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Still to do from earlier ('+sdLeftOf(pool).length+')</summary>';
+      var ph = sdMk("div", ""); pd.appendChild(ph); body.appendChild(pd);
+      sdLessonRows(kidId, pool, iso, ph, anna ? 2 : null);
+    }
     if(!mine.length && !pool.length && curB.key!=="sd_launch") body.appendChild(sdMk("div", "font-size:14px;color:var(--text-dim)", "Nothing is planned for this time. Enjoy it, or ask Mom what to do."));
     else if(curB.key!=="sd_launch" && !sdLeftOf(pool.concat(mine)).length){
       /* finished this block early: say so, and offer lessons from later blocks that can be done alone. Lessons that need a grown-up stay in their own window. */
@@ -2697,6 +2758,7 @@ function renderSharedToday(kidId, iso, st){
   } else {
     body.appendChild(sdMk("div", "font-size:15px;line-height:1.5", curB.key==="sd_lunch" ? "Lunch and move. Screens are off while you eat and play." : "This is a break. No work right now. Have a snack or move your body."));
     body.appendChild(sdBreakCard(kidId, iso));
+    var gc = sdGatherCard(A, cur); if(gc) body.appendChild(gc);
     var ch2 = sdChoreCard(kidId, curB.key, dow); if(ch2) body.appendChild(ch2);
     var waiting = sdLeftOf(list);
     if(waiting.length){
@@ -2935,10 +2997,11 @@ function getDayPlan(kidId){
   var saved = kidData(kidId).dayPlan;
   var plan = {end:def.end, items:def.items.slice(), extraUntil:0, ideas:[]};
   if(saved && typeof saved==="object"){
-    /* A plan saved before the 27 Nov 2026 day (it still has Show & Teach or catch-up) keeps its ideas and extra time but not its old times. Nothing is rewritten in the database. */
-    var old = Array.isArray(saved.items) && saved.items.some(function(it){ return it && (it[0]==="showTeach" || it[0]==="catchup"); });
-    if(saved.end && !old) plan.end = saved.end;
-    if(!old && Array.isArray(saved.items) && saved.items.length) plan.items = saved.items;
+    /* Times are used only from a plan saved on this clock (v:2, the 27 Nov 2026 day). An older one keeps its ideas and extra time. Nothing is rewritten until Mom saves. */
+    if(saved.v===2){
+      if(saved.end) plan.end = saved.end;
+      if(Array.isArray(saved.items) && saved.items.length) plan.items = saved.items;
+    }
     plan.extraUntil = +saved.extraUntil || 0;
     if(Array.isArray(saved.ideas)) plan.ideas = saved.ideas;
   }
@@ -2957,8 +3020,8 @@ function planItemInfo(kidId, key){
 function planNow(kidId, now){
   if(sdOn()) return sdPlanNow(kidId, now);   // the shared day; Leader can switch it off to get the old per-kid plan back
   var plan = getDayPlan(kidId); if(!plan) return {phase:"off"};
-  var dow = now.getDay(); if(dow===0 || dow===6) return {phase:"off"};
-  var m = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
+  var clk = sdClock(now), dow = clk.dow; if(dow===0 || dow===6) return {phase:"off"};
+  var m = clk.mins + now.getSeconds()/60;
   var end = planMins(plan.end);
   var items = plan.items.map(function(it){ return {key:it[0], start:planMins(it[1])}; }).sort(function(a,b){ return a.start-b.start; });
   items.forEach(function(it, i){ it.stop = i<items.length-1 ? items[i+1].start : end; });
@@ -3016,6 +3079,7 @@ function planBarEl(kidId){
   }
   if(nxt && !(st.endLeft<=10)) html += '<div class="pb-next">Next: '+nxt.icon+' '+escapeHtml(nxt.label)+' at '+fmtClock(st.next.start)+'</div>';
   else if(!nxt) html += '<div class="pb-next">Then school is done at '+fmtClock(st.end)+'.</div>';
+  if(st.m>=SD_PROTECT.s && st.m<SD_PROTECT.e) html += sdQuietLines(st.m, todayISO());
   bar.innerHTML = html;
   return bar;
 }
@@ -3204,7 +3268,7 @@ function dayPlanCard(){
 }
 function savePlan(kidId, patch){
   var cur = getDayPlan(kidId);
-  var next = {end:cur.end, items:cur.items, extraUntil:cur.extraUntil, ideas:cur.ideas};
+  var next = Object.assign({}, kidData(kidId).dayPlan||{}, {v:2, end:cur.end, items:cur.items, extraUntil:cur.extraUntil, ideas:cur.ideas});
   Object.keys(patch).forEach(function(k){ next[k] = patch[k]; });
   var kd = kidData(kidId); kd.dayPlan = next; state.kids[kidId] = kd;
   if(db) db.doc("kids/"+kidId).update({dayPlan:next});
@@ -5125,11 +5189,13 @@ function lessonContextEl(a){
 function taskRow(a){
   var row = document.createElement("div");
   row.className = "task";
+  var planned = sdOn() ? "" : sdPlannedAt(a);
+  var when = planned ? ' &nbsp;<span class="chip sd-when" style="background:var(--gold-soft);color:var(--ink)">\u23F0 '+planned+'</span>' : "";
   row.innerHTML =
     '<button class="check'+(a.done?" done":"")+'" aria-label="Mark complete"><svg viewBox="0 0 24 24"><polyline points="4 13 9 18 20 6"/></svg></button>'+
     '<div class="task-body" style="cursor:pointer">'+
       '<div class="task-title'+(a.done?" done":"")+'">'+escapeHtml(displayTitle(a))+' '+speakerBtnHtml()+'</div>'+
-      '<div class="task-sub">'+subjectChip(a.subject)+' &nbsp;'+(a.date ? fmtDate(a.date) : (DAY_LABEL[a.day]||""))+
+      '<div class="task-sub">'+subjectChip(a.subject)+' &nbsp;'+(a.date ? fmtDate(a.date) : (DAY_LABEL[a.day]||""))+when+
         (a.standard ? ' &nbsp;<span class="chip" style="background:var(--paper);color:var(--text-dim);border:1px solid var(--border)">'+escapeHtml(a.standard)+'</span>' : '')+
         (a.crossCurricular ? ' &nbsp;<span class="chip" style="background:var(--gold-soft);color:var(--gold)">🔀 cross-curricular +'+CROSS_CURRICULAR_BONUS_XP+' XP</span>' : '')+
         (hasWork(a) ? ' &nbsp;<span class="chip" style="background:var(--teal-soft);color:var(--teal)">📝 work saved</span>' : '')+
@@ -5238,7 +5304,7 @@ function quickCheckScoresCard(){
    Not yet = the newest check in the topic missed the bar, or a grown-up help hold is open.
    Getting there = the newest check passed but an earlier one missed. Landed = every check passed on the first try. */
 function whatLandedTopic(a){
-  if(a.skillId){
+  if(a.skillId && String(a.skillId).indexOf(MISSION_SKILL)!==0){   // the mission marker is not a topic
     if(REVIEW_TOPICS[a.skillId]) return REVIEW_TOPICS[a.skillId];
     var s = String(a.skillId).replace(/^(anna|ryan|kid1|kid2)-/i, "").replace(/^(math|sci|science|ela|ss|reading|writing)-/i, "");
     return s.split("-").filter(Boolean).map(function(w){ return w.charAt(0).toUpperCase()+w.slice(1); }).join(" ") || String(a.skillId);
@@ -5468,7 +5534,7 @@ function isWarmup(a){
 /* Mission lessons (Ryan, from 30 Nov 2026) name their own block; the rest of the app files them under the matching daily block. */
 var BLOCK_ALIAS = {briefing:"morning", manual:"reading", lab:"project", game:"project", workshop:"project", exhibit:"project", tour:"project", research:"sciSocial"};
 function blockKeyFor(a){
-  if(a.block) return BLOCK_ALIAS[a.block] || a.block;
+  if(a.block) return own(BLOCK_ALIAS, a.block) || a.block;
   if(isWarmup(a)) return "morning";
   for(var i=0;i<DAILY_BLOCKS.length;i++){
     var b = DAILY_BLOCKS[i];
@@ -5874,10 +5940,11 @@ function restartJohnnyOS(){
 }
 var rpFinishing = false;
 function ryanProjectCard(){
-  /* A week of mission lessons already has its own plan, so there is no project to pick (picking one would move lessons around). */
-  var wk = rpWeek();
-  if(Object.keys(state.assignments).some(function(id){ var a = state.assignments[id]; return a.kidId==="kid2" && a.reviewStatus!=="retired" && MISSION_BLOCKS[a.block] && wk.days.indexOf(a.date)>=0; })) return null;
-  var g = familyGoal(), rp = g.rp || null, wins = (rp && rp.wins) || [];
+  var wk = rpWeek(), g = familyGoal(), rp = g.rp || null, wins = (rp && rp.wins) || [];
+  /* A week of mission lessons already has its own plan, so there is no new project to pick (picking one would move lessons around).
+     A project already picked for this week stays on screen. */
+  var days = missionDates("kid2");
+  if(!(rp && rp.week===wk.mon) && wk.days.some(function(d){ return days[d]; })) return null;
   var c = document.createElement("div");
   c.style.cssText = "margin-bottom:12px;padding:14px 16px;border-radius:14px;border:2px solid var(--gold);background:var(--paper)";
   var trophy = wins.length ? ' <span class="chip" style="background:var(--gold-soft);color:var(--gold)">\uD83C\uDFC6 '+wins.length+' finished</span>' : '';
@@ -8327,20 +8394,37 @@ function widgetsLeaderCard(){
    A passage line that starts "✎ Notebook:" is a typing box; the rest of the line is the prompt and every ____ is a small box inside it.
    The same renderer draws the few Markdown marks the mission lessons use (bold, italic, bullets, numbers, > grown-up boxes, tables, plain links).
    Answers are saved in the lesson's work_blocks as one {type:"text", notebook:true} block, so Leader review shows them like any typed work. */
-var MISSION_BLOCKS = {briefing:1, manual:1, lab:1, research:1, workshop:1, game:1, exhibit:1, tour:1};
+/* Own keys only: a block or prompt called "constructor" must never find something inherited. */
+function own(o, k){ return o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; }
 var NB_LINE = /^\s*(?:>\s*)?(?:(?:[-*]|\d+\.)\s+)?(?:\*\*)?\s*✎[︎️]?\s*Notebook\s*(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/;
 function hasNotebookLines(text){ return String(text||"").split("\n").some(function(l){ return NB_LINE.test(l); }); }
+/* Mom's hand-planned mission lessons carry skillId "ryan-mission..." on the row; typing boxes in the text also mark one. Bold text or a block name alone does not. */
+var MISSION_SKILL = "ryan-mission";
 function isMissionLesson(a){
-  if(!a || !a.passage) return false;
-  return hasNotebookLines(a.passage) || !!MISSION_BLOCKS[a.block] || (!!a.block && /\*\*[^*\n]+\*\*/.test(a.passage));
+  if(!a) return false;
+  if(String(a.skillId||"").indexOf(MISSION_SKILL)===0) return true;
+  return !!a.passage && hasNotebookLines(a.passage);
 }
+var BUG_HEADING = /^\s*(?:#{1,4}\s*)?(?:(?:[-*]|\d+\.)\s+)?(?:\*\*)?\s*Bug Hunt\b/;
 function mdPlain(t){ return String(t||"").replace(/`/g, "").replace(/\*\*/g, "").replace(/(^|[\s(])\*(?=\S)|(\S)\*(?=$|[\s).,!?:;])/g, "$1$2").trim(); }
+/* Only a YouTube video or a Microsoft evaluation download page becomes a link. Returns the address to use, or "". */
+function missionLink(u){
+  try{
+    var x = new URL(u);
+    if(x.protocol!=="https:" || x.username || x.password || x.port) return "";
+    var video = /^[A-Za-z0-9_-]{11}$/;
+    if(x.hostname==="www.youtube.com" && x.pathname==="/watch" && video.test(x.searchParams.get("v")||"")) return x.href;
+    if(x.hostname==="youtu.be" && video.test(x.pathname.slice(1))) return x.href;
+    if(x.hostname==="www.microsoft.com" && /^\/en-us\/evalcenter\/(download|evaluate)-[a-z0-9-]+\/?$/.test(x.pathname)) return x.href;
+  }catch(e){}
+  return "";
+}
 function mdInline(t){
   return escapeHtml(t)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
     .replace(/(^|[\s(])\*([^\s*](?:[^*]*[^\s*])?)\*(?=$|[\s).,!?:;<])/g, "$1<i>$2</i>")
-    .replace(/(https:\/\/[^\s<]*[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener" style="word-break:break-all">$1</a>');
+    .replace(/(https:\/\/[^\s<]*[^\s<.,;:!?)])/g, function(u){ var to = missionLink(u.replace(/&amp;/g, "&")); return to ? '<a href="'+escapeHtml(to)+'" target="_blank" rel="noopener noreferrer" style="word-break:break-all">'+u+'</a>' : '<span style="word-break:break-all">'+u+'</span>'; });
 }
 function mdSpeakable(text){
   return String(text||"").split("\n").map(function(l){
@@ -8350,12 +8434,13 @@ function mdSpeakable(text){
 }
 /* Returns {html, prompts:[{key, blanks}]}. readOnly (Leader context) draws the boxes as blank lines. */
 function missionRender(text, readOnly){
-  var seen = {}, prompts = [];
+  var seen = Object.create(null), prompts = [];
   var boxCss = "font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:2px solid var(--gold);background:var(--card);color:var(--text);box-sizing:border-box";
   function notebook(raw){
     var prompt = raw.trim(), base = mdPlain(prompt) || "Notebook";
+    if(base in {}) base = "\u2064"+base;   // "constructor" or "__proto__" typed as a prompt must still be an ordinary name
     seen[base] = (seen[base]||0)+1;
-    var key = seen[base]>1 ? base+" #"+seen[base] : base;
+    var key = seen[base]>1 ? base+"\u2063"+seen[base] : base;   // an invisible mark no lesson writer types, so a prompt called "X #2" cannot collide
     var parts = prompt.split(/_{3,}/), blanks = parts.length-1;
     prompts.push({key:key, blanks:blanks});
     /* A bold pair that straddles a blank would be cut in half, so loose marks are dropped from the pieces. */
@@ -8379,6 +8464,7 @@ function missionRender(text, readOnly){
     while(i<lines.length){
       var l = lines[i], m;
       if(!l.trim()){ out += '<div style="height:8px"></div>'; i++; continue; }
+      if(BUG_HEADING.test(l)) out += '<span class="bug-mark"></span>';   // writing boxes above this are what Bug Hunt checks
       if(/^\s*>/.test(l)){
         var q = [];
         while(i<lines.length && /^\s*>/.test(lines[i])){ q.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
@@ -8410,35 +8496,389 @@ function notebookText(answers){
   Object.keys(answers||{}).forEach(function(k){
     var vals = answers[k] || [];
     if(!vals.some(function(v){ return String(v||"").trim(); })) return;
-    var parts = k.replace(/ #\d+$/, "").split(/_{3,}/), n = (k.match(/ #\d+$/)||[""])[0];
+    var again = k.match(/\u2063(\d+)$/), name = k.replace(/\u2063\d+$/, "").replace(/\u2064/g, ""), parts = name.split(/_{3,}/), n = again ? " ("+again[1]+")" : "";
     if(parts.length>1) lines.push("- "+parts.map(function(p, i){ return p+(i<parts.length-1 ? "["+(String(vals[i]||"").trim() || "____")+"]" : ""); }).join("")+n);
-    else lines.push("- "+k+": "+String(vals[0]).trim());
+    else lines.push("- "+name+n+": "+String(vals[0]).trim());
   });
   return lines.length ? "Notebook:\n"+lines.join("\n") : "";
 }
 
-/* Lessons with notebook boxes can be open on two devices. A save never just replaces the server's copy: it is merged with it.
-   base = what this page knew the server had, mine = what the page holds now, server = what the server holds now.
-   What was changed on this device wins; everything else is kept from the server. */
+/* ---------- Saving lessons that have notebook boxes ----------
+   These lessons can be open on two devices, so a save never just replaces the server's copy.
+   base = what this device last knew the server had, mine = what this device holds, server = what the server holds now.
+   Each answer box, each typed note and each picture or recording is merged on its own: what changed on this device wins, everything else
+   is the server's (including things deleted there). The write only lands if nobody else wrote in between (the "rev" mark in the notebook
+   block); otherwise it reads again and merges again. Unsent work is kept on this device (al_nb_<lesson>) until the server confirms it,
+   and is retried after a reload, when the connection returns and on every sync. */
 function stableJson(v){   // the database hands object keys back in its own order, so compare with keys sorted
   return JSON.stringify(v, function(k, x){ return x && typeof x==="object" && !Array.isArray(x) ? Object.keys(x).sort().reduce(function(o, n){ o[n] = x[n]; return o; }, {}) : x; });
 }
 function mergeNotebookWork(base, mine, server){
   var J = stableJson;
-  function rest(l){ return (l||[]).filter(function(b){ return b && !b.notebook; }); }
-  function real(l){ return rest(l).filter(function(b){ return b.type!=="text" || String(b.text||"") || b.check; }); }
-  function answersOf(l){ var b = (l||[]).filter(function(x){ return x && x.notebook; })[0]; return (b && b.answers) || {}; }
-  var out = J(real(mine))===J(real(base)) && real(server).length ? rest(server) : rest(mine);
-  var was = answersOf(base), now = answersOf(mine), srv = answersOf(server), keys = {}, answers = {};
-  Object.keys(now).concat(Object.keys(srv)).forEach(function(k){ keys[k] = 1; });
-  Object.keys(keys).forEach(function(k){
-    var v = (k in now) && J(now[k])!==J(was[k]) ? now[k] : srv[k];
-    if(v) answers[k] = v;
+  function notes(l){ return (l||[]).filter(function(b){ return b && !b.notebook && !b.check; }).filter(function(b){ return b.type!=="text" || String(b.text||""); }); }
+  function answersOf(l, flag){ var b = (l||[]).filter(function(x){ return x && x[flag]; })[0]; return (b && b.answers) || {}; }
+  function keysOf(x, y){ var k = {}; Object.keys(x).concat(Object.keys(y)).forEach(function(n){ k[n] = 1; }); return Object.keys(k); }
+  function has(list, item){ var j = J(item); return list.some(function(b){ return J(b)===j; }); }
+  /* typed notes, pictures, recordings: removed here = removed, removed there = stays removed, added on either side = kept */
+  var was = notes(base), now = notes(mine), srv = notes(server);
+  function at(list, item){ var j = J(item); for(var i=0;i<list.length;i++) if(J(list[i])===j) return i; return -1; }
+  var added = now.filter(function(b){ return !has(was, b) && !has(srv, b); }), out = [];
+  srv.forEach(function(b){
+    if(has(was, b) && !has(now, b)){   // removed or edited here: an edited note keeps its place
+      var edit = now[at(was, b)], i = edit ? added.indexOf(edit) : -1;
+      if(i>=0){ out.push(edit); added.splice(i, 1); }
+      return;
+    }
+    out.push(b);
+  });
+  out = out.concat(added);
+  /* notebook boxes: every blank on its own */
+  var nbWas = answersOf(base, "notebook"), nbNow = answersOf(mine, "notebook"), nbSrv = answersOf(server, "notebook"), answers = {};
+  keysOf(nbNow, nbSrv).forEach(function(k){
+    var b = own(nbWas, k) || [], m = own(nbNow, k) || [], v = own(nbSrv, k) || [], row = [], len = Math.max(b.length, m.length, v.length);   // missing here but there before = emptied here
+    for(var i=0;i<len;i++) row.push(String((m[i]||"")!==(b[i]||"") ? (m[i]||"") : (v[i]||"")));
+    if(row.some(function(x){ return x; })) answers[k] = row;
+  });
+  /* Check Yourself answers: every question on its own */
+  var cWas = answersOf(base, "check"), cNow = answersOf(mine, "check"), cSrv = answersOf(server, "check"), checks = {};
+  keysOf(cNow, cSrv).forEach(function(k){
+    var v = own(cNow, k)!==undefined && own(cNow, k)!==own(cWas, k) ? own(cNow, k) : own(cSrv, k);
+    if(v!==undefined) checks[k] = v;
   });
   out = JSON.parse(JSON.stringify(out));
+  if(Object.keys(checks).length) out.push({type:"text", check:true, answers:checks, text:"Answers:\n"+Object.keys(checks).map(function(k){ return "- "+k+" -> "+checks[k]; }).join("\n")});
   if(Object.keys(answers).length) out.push({type:"text", notebook:true, text:notebookText(answers), answers:answers});
   return out;
 }
+function nbCanon(l){ return stableJson(mergeNotebookWork(l, l, l)); }
+
+var NB_LS = "al_nb_", NB_TIMEOUT = 15000, nbMem = {}, nbSafe = {}, nbInIdb = {}, nbSeq = {}, nbBusy = {}, nbAgain = {}, nbTimers = {}, nbHooks = {}, nbClash = {};
+var NB_WARN = "\u26A0\uFE0F NOT saved yet. This device is out of room. Keep this page open until it says Saved \u2705";
+function nbCopy(x){ return JSON.parse(JSON.stringify(x)); }
+function nbNewId(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,10); }
+/* Every write of work that holds notebook boxes gets a new "rev" mark, whoever writes it, so a save that read an older copy can tell. */
+function nbStamp(list){
+  if(!Array.isArray(list) || !list.some(function(b){ return b && b.notebook; })) return list;
+  return list.map(function(b){
+    if(!b || !b.notebook) return b;
+    var c = Object.assign({}, b); c.rev = nbNewId(); c.revs = (c.revs||[]).concat(c.rev).slice(-20); return c;
+  });
+}
+/* Waiting work is kept in localStorage. If that is full (a drawing made offline is large), it goes to the browser's larger database (IndexedDB).
+   If neither will take it, the page says so plainly and the browser asks before leaving. */
+var nbDbP = null;
+function nbDb(){
+  if(!nbDbP) nbDbP = new Promise(function(res){
+    try{
+      var o = indexedDB.open("al_notebook", 1);
+      o.onupgradeneeded = function(){ o.result.createObjectStore("work"); };
+      o.onsuccess = function(){ res(o.result); };
+      o.onerror = o.onblocked = function(){ res(null); };
+    }catch(e){ res(null); }
+  });
+  return nbDbP;
+}
+function nbIdb(mode, run){
+  return nbDb().then(function(d){
+    if(!d) return false;
+    return new Promise(function(res){
+      try{
+        var tx = d.transaction("work", mode), out = {v:true};
+        run(tx.objectStore("work"), out);
+        tx.oncomplete = function(){ res(out.v); };
+        tx.onerror = tx.onabort = function(){ res(false); };
+      }catch(e){ res(false); }
+    });
+  });
+}
+function nbLocal(id){ try{ var r = JSON.parse(localStorage.getItem(NB_LS+id)||"null"); return r && Array.isArray(r.mine) ? r : null; }catch(e){ return null; } }
+/* Two tabs share this device's storage. So a page never rewrites the waiting record: it writes its change under a key of its own (al_nbq_...),
+   and the record is only rewritten while holding the lesson's lock. Reading shows the record with the changes laid on top. */
+var NB_Q = "al_nbq_", nbTab = Math.random().toString(36).slice(2,8), nbQn = 0;
+function nbStored(id){ return own(nbMem, id) ? nbMem[id] : nbLocal(id); }
+function nbDeltaKeys(id){
+  var keys = [];
+  try{ for(var i=0;i<localStorage.length;i++){ var k = String(localStorage.key(i)); if(k.indexOf(NB_Q+id+"|")===0) keys.push(k); } }catch(e){}
+  return keys.sort();
+}
+function nbAnswers(list, flag){ var b = (list||[]).filter(function(x){ return x && x[flag]; })[0]; return (b && b.answers) || {}; }
+function nbBlank(list, k, i){ return (own(nbAnswers(list, "notebook"), k)||[])[i] || ""; }
+function nbSetBlank(list, k, i, v){
+  var out = nbCopy(list||[]), b = out.filter(function(x){ return x && x.notebook; })[0];
+  if(!b){ b = {type:"text", notebook:true, text:"", answers:{}}; out.push(b); }
+  var row = (own(b.answers, k)||[]).slice();
+  while(row.length<=i) row.push("");
+  row[i] = v; b.answers[k] = row; b.text = notebookText(b.answers);
+  return out;
+}
+function nbChangedBlanks(a, b){
+  var x = nbAnswers(a, "notebook"), y = nbAnswers(b, "notebook"), out = [];
+  Object.keys(x).concat(Object.keys(y).filter(function(k){ return !own(x, k); })).forEach(function(k){
+    var p = own(x, k)||[], q = own(y, k)||[];
+    for(var i=0;i<Math.max(p.length, q.length);i++) if((p[i]||"")!==(q[i]||"")) out.push([k, i]);
+  });
+  return out;
+}
+/* One page change laid on the waiting record. Each answer keeps the time it was last typed, so an unrelated later edit never makes an older answer look new. */
+function nbApply(rec, d){
+  var changed = nbChangedBlanks(d.base, d.mine);
+  var next = rec ? Object.assign({}, rec) : {base: d.base, mine: d.mine, submit: null, attempts: [], blocked: false};
+  if(rec){
+    changed.forEach(function(c){
+      /* nothing waiting for this answer: the page's change starts from what the page saw */
+      var was = nbBlank(next.base, c[0], c[1]), seen = nbBlank(d.base, c[0], c[1]);
+      if(seen!==was && nbBlank(next.mine, c[0], c[1])===was){ next.base = nbSetBlank(next.base, c[0], c[1], seen); next.mine = nbSetBlank(next.mine, c[0], c[1], seen); }
+    });
+    next.mine = mergeNotebookWork(d.base, d.mine, next.mine);
+  }
+  next.when = Object.assign({}, next.when);
+  changed.forEach(function(c){ next.when["n\u0001"+c[0]+"\u0001"+c[1]] = d.at||0; });
+  var was2 = nbAnswers(d.base, "check"), now2 = nbAnswers(d.mine, "check");
+  Object.keys(now2).forEach(function(k){ if(own(now2, k)!==own(was2, k)) next.when["c\u0001"+k] = d.at||0; });
+  if(d.extra) Object.assign(next, d.extra);
+  return next;
+}
+var nbHeld = {};
+var nbPend = {};   // changes there was no room to queue in localStorage: held here until folded into the record
+function nbWith(rec, id, keys){
+  var list = [], held = nbHeld[id] || [];
+  keys.forEach(function(k){
+    if(held.indexOf(k)>=0) return;   // already in the record; kept in storage only until that is durable
+    var d = null; try{ d = JSON.parse(localStorage.getItem(k)||"null"); }catch(e){}
+    if(d && Array.isArray(d.mine)) list.push(d);
+  });
+  list.concat(nbPend[id]||[]).sort(function(x, y){ return (x.at||0)-(y.at||0); }).forEach(function(d){ rec = nbApply(rec, d); });
+  return rec;
+}
+function nbGet(id){ return nbWith(nbStored(id), id, nbDeltaKeys(id)); }
+function nbLock(id, fn){
+  function run(){ try{ fn(); }catch(e){ console.error(e); } }
+  if(navigator.locks && navigator.locks.request) navigator.locks.request(NB_LS+id, run).catch(function(e){ console.error(e); });
+  else run();
+}
+/* Queue keys already folded into a record that is not durably stored yet. */
+function nbRelease(id){ (nbHeld[id]||[]).forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); delete nbHeld[id]; }
+/* Only call while holding the lock. */
+function nbFold(id){
+  var held = nbHeld[id] || [], keys = nbDeltaKeys(id).filter(function(k){ return held.indexOf(k)<0; });
+  if(!keys.length && !nbPend[id]) return nbStored(id);
+  var rec = nbWith(nbStored(id), id, keys);
+  nbHeld[id] = held.concat(keys);
+  if(rec) nbPut(id, rec); else nbRelease(id);   // nbPut retires the keys once the record is durable
+  delete nbPend[id];   // the record (in storage or in memory) holds them now
+  return rec;
+}
+function nbQueue(id, d){
+  d.at = Date.now();
+  var key = NB_Q+id+"|"+("00000000000000"+d.at).slice(-14)+"|"+nbTab+"|"+("000000"+(++nbQn)).slice(-6);
+  try{ localStorage.setItem(key, JSON.stringify(d)); nbSafe[id] = true; }
+  catch(e){ (nbPend[id] = nbPend[id]||[]).push(d); nbSafe[id] = false; }
+  nbLock(id, function(){ nbFold(id); });
+}
+function nbPut(id, rec){
+  rec.t = Date.now();
+  if(nbHeld[id]) rec.folded = nbHeld[id];   // queued changes this record already holds
+  var n = nbSeq[id] = (nbSeq[id]||0)+1;
+  try{
+    localStorage.setItem(NB_LS+id, JSON.stringify(rec));
+    delete nbMem[id]; nbSafe[id] = true;
+    if(nbInIdb[id]){ delete nbInIdb[id]; nbIdb("readwrite", function(st){ st["delete"](id); }); }
+    nbRelease(id);
+    return true;
+  }catch(e){
+    nbMem[id] = rec; nbSafe[id] = false; nbInIdb[id] = true;
+    return nbIdb("readwrite", function(st){ st.put(rec, id); }).then(function(ok){
+      if(nbSeq[id]!==n) return false;
+      if(ok){ nbSafe[id] = true; try{ localStorage.removeItem(NB_LS+id); }catch(x){} nbRelease(id); }
+      nbTell(id, "stored", !!ok);
+      if(!ok && state.lessonDetailId!==id) toast(NB_WARN);
+      return !!ok;
+    });
+  }
+}
+function nbDrop(id){
+  nbSeq[id] = (nbSeq[id]||0)+1; delete nbMem[id]; delete nbSafe[id]; nbRelease(id);
+  try{ localStorage.removeItem(NB_LS+id); }catch(e){}
+  if(nbInIdb[id]){ delete nbInIdb[id]; nbIdb("readwrite", function(st){ st["delete"](id); }); }
+}
+function nbIds(){
+  var ids = Object.keys(nbMem);
+  Object.keys(nbPend).forEach(function(id){ if(ids.indexOf(id)<0) ids.push(id); });
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k = String(localStorage.key(i)), id = k.indexOf(NB_LS)===0 ? k.slice(NB_LS.length) : k.indexOf(NB_Q)===0 ? k.slice(NB_Q.length).split("|")[0] : "";
+      if(id && ids.indexOf(id)<0) ids.push(id);
+    }
+  }catch(e){}
+  return ids;
+}
+/* Anything that went to the larger database before a reload is read back before the first save is sent. */
+var nbLoaded = false;
+(function(){
+  function ready(){ if(nbLoaded) return; nbLoaded = true; setTimeout(function(){ nbFlushAll(); }, 0); }
+  nbIdb("readonly", function(st, out){
+    out.v = [];
+    var c = st.openCursor();
+    c.onsuccess = function(){ var cur = c.result; if(cur){ out.v.push([String(cur.key), cur.value]); cur["continue"](); } };
+  }).then(function(list){
+    (Array.isArray(list) ? list : []).forEach(function(p){
+      var id = p[0], rec = p[1], ls = nbLocal(id);
+      if(!rec || !Array.isArray(rec.mine)) return;
+      nbInIdb[id] = true;
+      if(!own(nbMem, id) && (!ls || (rec.t||0) > (ls.t||0))){
+        nbMem[id] = rec; nbSafe[id] = true;
+        if(rec.folded) nbHeld[id] = rec.folded.slice();   // these queued changes are already inside it
+      }
+    });
+    ready();
+  }, ready);
+  setTimeout(ready, 3000);
+})();
+function nbUnsafe(){ return Object.keys(nbPend).length>0 || Object.keys(nbMem).some(function(id){ return nbSafe[id]===false; }); }
+window.addEventListener("beforeunload", function(e){ if(nbUnsafe()){ e.preventDefault(); e.returnValue = ""; } });
+/* Work still on its way: the page does not reload itself for a new version while there is any. */
+function nbWaiting(){ return Object.keys(nbBusy).length>0 || nbUnsafe() || nbIds().some(function(id){ var r = nbGet(id); return !!(r && !r.blocked); }); }
+function nbLater(id, delay){ clearTimeout(nbTimers[id]); nbTimers[id] = setTimeout(function(){ nbSync(id); }, delay||0); }
+function nbTell(id, what, data){ var h = own(nbHooks, id); if(h){ try{ h(what, data); }catch(e){ console.error(e); } } }
+function nbFlushAll(){ nbIds().forEach(function(id){ var r = nbGet(id); if(r && !r.blocked && !nbBusy[id]) nbLater(id, 0); }); }
+/* After fresh rows arrive from the server, unsent work goes back on top, so a lesson never looks empty or not turned in while it waits. */
+function nbOverlay(){
+  nbIds().forEach(function(id){
+    var r = nbGet(id), a = state.assignments[id];
+    if(!r || !a || r.blocked || (a.reviewStatus==="approved" && !state.leaderUnlocked)) return;   // an approved lesson shows only what was approved
+    a.workBlocks = nbCopy(r.mine);
+    if(r.submit && !(a.submittedAt && Date.parse(a.submittedAt) >= Date.parse(r.submit.at))) a.submittedAt = r.submit.at;
+  });
+}
+/* A note or approval that arrived since the lesson was opened is passed to the open page. */
+function nbReview(id, status, note){
+  var a = state.assignments[id];
+  if(a && !state.leaderUnlocked){ a.reviewStatus = status; a.reviewNote = note; }
+  nbTell(id, "review", {status: status, note: note});
+}
+/* Where this device and a newer turn-in both changed the same answer, the newer one stays and the older words are kept in a note of their own. */
+function nbNewerWins(base, mine, server, when, cutoff){
+  var out = nbCopy(mine), kept = [];
+  function of(l, flag){ var b = (l||[]).filter(function(x){ return x && x[flag]; })[0]; return (b && b.answers) || {}; }
+  function name(k){ return k.replace(/\u2063\d+$/, "").replace(/\u2064/g, ""); }
+  nbChangedBlanks(base, mine).forEach(function(c){
+    var k = c[0], i = c[1], b = nbBlank(base, k, i), v = nbBlank(mine, k, i), sv = nbBlank(server, k, i);
+    if(((when||{})["n\u0001"+k+"\u0001"+i]||0)<cutoff && sv!==b && v!==sv){
+      if(v) kept.push("- "+name(k)+": "+v);
+      out = nbSetBlank(out, k, i, sv);
+    }
+  });
+  var ch = out.filter(function(b){ return b && b.check; })[0], wasC = of(base, "check"), srvC = of(server, "check");
+  if(ch) Object.keys(ch.answers||{}).forEach(function(k){
+    var v = ch.answers[k], b = own(wasC, k), sv = own(srvC, k);
+    if(((when||{})["c\u0001"+k]||0)<cutoff && sv!==undefined && sv!==b && v!==b && v!==sv){ kept.push("- "+k+": "+v); ch.answers[k] = sv; }
+  });
+  return {mine: out, note: kept.length ? {type:"text", text:"Older answers from another device, kept so nothing is lost:\n"+kept.join("\n")} : null};
+}
+function nbSync(id){
+  if(!db || !sb || !HOUSEHOLD_ID) return;
+  clearTimeout(nbTimers[id]);
+  if(!nbLoaded){ nbLater(id, 200); return; }
+  if(nbBusy[id]){ nbAgain[id] = true; return; }
+  var token = {}, watchdog;
+  nbBusy[id] = token;
+  function alive(){ return nbBusy[id]===token; }
+  function end(){ clearTimeout(watchdog); delete nbBusy[id]; if(nbAgain[id]){ delete nbAgain[id]; nbLater(id, 0); } }
+  function fail(){ if(!alive()) return; clearTimeout(watchdog); delete nbBusy[id]; delete nbAgain[id]; nbTell(id, "offline"); if(nbGet(id)) nbLater(id, 15000); }
+  watchdog = setTimeout(fail, NB_TIMEOUT);   // a request that never answers must not stop every later save
+  sb.from("al_assignments").select("work_blocks,review_status,review_note,submitted_at").eq("id", id).then(function(res){
+    if(!alive()) return;
+    if(!res || res.error || !res.data) return fail();
+    nbLock(id, function(){ if(alive()) step(res.data[0]); });
+  }, fail);
+  function step(row){
+    if(!row){ var gone = nbFold(id); if(gone){ gone.blocked = true; nbPut(id, gone); } end(); nbTell(id, "offline"); return; }   // lesson removed: kept, not retried
+    var server = Array.isArray(row.work_blocks) ? row.work_blocks : [];
+    var srvMark = server.filter(function(b){ return b && b.notebook; })[0];
+    var rec = nbFold(id), a0 = state.assignments[id];
+    nbReview(id, row.review_status||null, row.review_note||null);
+    if(!rec){ if(a0) a0.workBlocks = nbCopy(server); nbTell(id, "fresh", {blocks:server}); end(); return; }
+    if(row.review_status==="approved"){
+      rec.blocked = true; nbPut(id, rec);
+      if(a0 && !state.leaderUnlocked){ a0.workBlocks = nbCopy(server); a0.submittedAt = row.submitted_at||null; }
+      end(); nbTell(id, "approved", {blocks:server}); return;
+    }
+    /* Did an earlier write get there even though no answer came back? Then only what came after it is still to be sent. */
+    var tried = rec.attempts || [];
+    for(var t=tried.length-1; t>=0; t--){
+      if(srvMark && (srvMark.rev===tried[t].rev || (srvMark.revs||[]).indexOf(tried[t].rev)>=0)){
+        rec.base = tried[t].sent;
+        if(rec.submit && tried[t].submit && rec.submit.id===tried[t].submit) rec.submit = null;
+        rec.attempts = []; nbPut(id, rec);
+        break;
+      }
+    }
+    var sent = nbCopy(rec.mine), submit = rec.submit || null;
+    /* A turn-in made before a newer one (from another device) must not take its time back. */
+    var late = !!(submit && row.submitted_at && Date.parse(row.submitted_at) >= Date.parse(submit.at));
+    /* An answer typed here before the lesson was last turned in does not type over what was turned in. */
+    var win = row.submitted_at ? nbNewerWins(rec.base, sent, server, rec.when, Date.parse(row.submitted_at)) : null;
+    var merged = mergeNotebookWork(rec.base, win ? win.mine : sent, server);
+    if(win && win.note) merged.push(win.note);
+    function landed(onServer, wrote){
+      delete nbClash[id];
+      var cur = nbFold(id) || {mine:sent};
+      var next = mergeNotebookWork(sent, cur.mine, onServer);   // anything typed while this was on its way stays on top
+      var newSubmit = cur.submit && (!submit || cur.submit.id!==submit.id) ? cur.submit : null;
+      var same = nbCanon(next)===nbCanon(onServer) && !newSubmit;
+      if(same) nbDrop(id); else { nbPut(id, {base:onServer, mine:next, submit:newSubmit, attempts:[], blocked:false, when:cur.when}); nbAgain[id] = true; }
+      var review = {status: wrote && "review_status" in wrote ? null : row.review_status||null, note: wrote && "review_note" in wrote ? null : row.review_note||null};
+      var a = state.assignments[id];
+      if(a){
+        if(state.leaderUnlocked && !(wrote && "review_status" in wrote)) review = {status: a.reviewStatus||null, note: a.reviewNote||null};
+        a.workBlocks = next;
+        a.submittedAt = newSubmit ? newSubmit.at : wrote && wrote.submitted_at ? wrote.submitted_at : row.submitted_at || null;
+        var changedReview = (a.reviewStatus||null)!==review.status || (a.reviewNote||null)!==review.note;
+        a.reviewStatus = review.status; a.reviewNote = review.note;
+        nbTell(id, "review", review);
+        if(changedReview && state.lessonDetailId==null && !state.quiz && !state.miniGame && !isTypingInFormField()) renderView();
+      }
+      nbTell(id, same ? "saved" : "saving", {blocks:next});
+      end();
+    }
+    if((!submit || late) && nbCanon(merged)===nbCanon(server)) return landed(server);
+    var out = nbCopy(merged), mark = out.filter(function(b){ return b.notebook; })[0];
+    if(!mark){ mark = {type:"text", notebook:true, text:"", answers:{}}; out.push(mark); }
+    mark.rev = nbNewId();
+    mark.revs = ((srvMark && srvMark.revs)||[]).concat(mark.rev).slice(-20);
+    var payload = {work_blocks: out};
+    var unflag = false;
+    if(submit && !late){
+      payload.submitted_at = submit.at;
+      /* Turning in a sent-back lesson clears that note, but never a newer note Mom wrote since. */
+      unflag = !!(submit.unflag && row.review_status==="flagged" && (row.review_note||null)===(submit.note||null));
+      if(unflag){ payload.review_status = null; payload.review_note = null; }
+    }
+    rec.attempts = (rec.attempts||[]).concat({rev:mark.rev, sent:sent, submit: submit ? submit.id : null}).slice(-3);
+    nbPut(id, rec);
+    var q = sb.from("al_assignments").update(payload).eq("id", id).or("review_status.is.null,review_status.neq.approved");
+    if(unflag){ q = q.eq("review_status", "flagged"); q = row.review_note==null ? q.is("review_note", null) : q.eq("review_note", row.review_note); }
+    /* Write only over exactly what was read. Very large work cannot be put in the request address, so there the "rev" mark stands for it. */
+    var was = row.work_blocks==null ? null : JSON.stringify(row.work_blocks);
+    if(payload.submitted_at) q = row.submitted_at ? q.eq("submitted_at", row.submitted_at) : q.is("submitted_at", null);   // never over a turn-in made in between
+    if(was===null) q = q.is("work_blocks", null);
+    else if(encodeURIComponent(was).length<=6000) q = q.eq("work_blocks", was);
+    else if(!srvMark) q = q.not("work_blocks", "cs", JSON.stringify([{notebook:true}]));
+    else q = q.contains("work_blocks", JSON.stringify([srvMark.rev ? {notebook:true, rev:srvMark.rev} : {notebook:true}]));
+    q.select("id").then(function(r2){
+      if(!alive()) return;
+      if(!r2 || r2.error) return fail();
+      if(!r2.data || !r2.data.length){   // someone else wrote, left a note or approved in between: read again, never claim it was saved
+        nbClash[id] = (nbClash[id]||0)+1;
+        clearTimeout(watchdog); delete nbBusy[id]; delete nbAgain[id];
+        nbTell(id, "saving"); nbLater(id, Math.min(15000, 300*Math.pow(2, nbClash[id]-1)));
+        return;
+      }
+      nbLock(id, function(){ if(alive()) landed(out, payload); });
+    }, fail);
+  }
+}
+window.addEventListener("online", function(){ nbFlushAll(); });
 
 function renderLessonDetail(){
   els.view.innerHTML = "";
@@ -8454,6 +8894,9 @@ function renderLessonDetail(){
   els.view.appendChild(backBtn);
   var lessonPlanBar = planBarEl(a.kidId); if(lessonPlanBar) els.view.appendChild(lessonPlanBar);
   var sdLadder = sdLessonLadder(a); if(sdLadder) els.view.appendChild(sdLadder);
+  /* Opened straight from a list during the quiet hour: the same notice as on Today. */
+  var clkNow = sdClock();
+  if(clkNow.mins>=SD_PROTECT.s && clkNow.mins<SD_PROTECT.e && sdIsSchoolDay(clkNow) && a.date<=clkNow.iso && sdNeedsGrownUp(a).length) els.view.appendChild(sdWaitNotice());
 
   var card = document.createElement("div");
   card.className = "qz-card";
@@ -8628,7 +9071,7 @@ function renderLessonDetail(){
     }
     return out.replace(/\[\[(book|say|photo)\]\]/g, "");
   }
-  var mission = isMissionLesson(a);
+  var mission = isMissionLesson(a) && !!a.passage;
   var passageHtml = mission
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
         '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage).html+'</div>'
@@ -8926,7 +9369,7 @@ function renderLessonDetail(){
       hDet.appendChild(hSum);
     } else {
       hDet.setAttribute("role", "dialog"); hDet.setAttribute("aria-label", "J.A.R.V.I.S.");
-      hDet.style.cssText = "position:fixed;right:12px;bottom:136px;z-index:45;width:min(380px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:var(--raised,#fff);color:var(--text);border:2px solid #38bdf8;box-shadow:0 10px 30px rgba(0,0,0,.35)";
+      hDet.className = "jarvis-panel";
       hFab = document.createElement("button");
       hFab.type = "button"; hFab.id = "jarvisFab"; hFab.title = "Ask J.A.R.V.I.S.";
       hFab.setAttribute("aria-label", "Ask J.A.R.V.I.S.");
@@ -8935,13 +9378,16 @@ function renderLessonDetail(){
       var hShow = function(on){ hDet.style.display = on ? "block" : "none"; hFab.setAttribute("aria-expanded", on ? "true" : "false"); };
       hFab.onclick = function(){ var on = hDet.style.display==="none"; hShow(on); setDetailsOpen(hKey, on); };
       var hHead = document.createElement("div");
-      hHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800";
+      hHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;position:sticky;top:-12px;background:var(--raised,#fff);z-index:1";
       hHead.innerHTML = "<span>J.A.R.V.I.S.</span>";
       var hClose = document.createElement("button"); hClose.type = "button"; hClose.textContent = "\u2715"; hClose.setAttribute("aria-label", "Close J.A.R.V.I.S.");
       hClose.style.cssText = "min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--border);background:var(--paper);color:var(--text);font:inherit;cursor:pointer";
       hClose.onclick = function(){ hShow(false); setDetailsOpen(hKey, false); };
       hHead.appendChild(hClose); hDet.appendChild(hHead);
       hShow(isDetailsOpen(hKey));
+      /* Tapping a notebook box folds the panel away (it stays "open" for the next lesson), and there is room to scroll past the round button. */
+      card.addEventListener("focusin", function(e){ if(e.target && e.target.classList && e.target.classList.contains("nb-in")) hShow(false); });
+      card.style.paddingBottom = "90px";
     }
     var hNote = document.createElement("div");
     hNote.className = "muted"; hNote.style.cssText = "font-size:12.5px;margin:8px 0";
@@ -8963,6 +9409,8 @@ function renderLessonDetail(){
     hIn.style.minWidth = "0";
     hDet.appendChild(hLog); hDet.appendChild(hRow);
     state.lessonChat = state.lessonChat || {};
+    state.helperBusy = state.helperBusy || {};
+    state.helperPaint = state.helperPaint || {};
     var hHist = isAnna ? [] : (state.lessonChat[a.id] = state.lessonChat[a.id] || []);   // his chat survives closing the lesson and coming back
     function hBubble(role, text){
       var b = document.createElement("div");
@@ -8971,25 +9419,44 @@ function renderLessonDetail(){
       b.textContent = text; hLog.appendChild(b); return b;
     }
     function hSpeak(t){
+      if(state.lessonDetailId!==a.id || !document.getElementById("lessonHelperDet")) return;   // he has left this lesson
       if(isAnna){ fairySpeak(t); return; }
       try{ if(window.speechSynthesis){ window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } }catch(e){}
     }
-    hHist.forEach(function(m){ hBubble(m.role, m.content); });
+    var hBug = null, hScore = null;
+    state.bugScore = state.bugScore || {};
+    /* Redraws the chat from its history, so a reply that arrives after the page was redrawn still shows, in order. */
+    var hPaint = function(){
+      hLog.innerHTML = "";
+      hHist.forEach(function(m){ hBubble(m.role, m.content); });
+      var wait = state.helperBusy[a.id];
+      if(wait) hBubble("assistant", wait);
+      hSend.disabled = !!wait; if(hBug) hBug.disabled = !!wait;
+      if(hScore) hScore.textContent = state.bugScore[a.id] || "";
+    };
+    state.helperPaint[a.id] = hPaint;
+    function hDone(){ delete state.helperBusy[a.id]; if(state.helperPaint[a.id]) state.helperPaint[a.id](); }
     var hName = isAnna ? "the helper" : "J.A.R.V.I.S.";
     function hAsk(){
       var q = hIn.value.trim();
-      if(!q || hSend.disabled) return;
-      hIn.value = ""; hBubble("user", q); hHist.push({role:"user", content:q});
-      hSend.disabled = true;
-      var pend = hBubble("assistant", "Thinking…");
-      function fail(){ hSend.disabled = false; pend.textContent = "I can't reach "+hName+" right now. Ask your leader for help."; hHist.pop(); }
+      if(!q || state.helperBusy[a.id]) return;
+      var mineMsg = {role:"user", content:q};
+      hIn.value = ""; hHist.push(mineMsg);
+      var send = hHist.slice(-12);
+      state.helperBusy[a.id] = "Thinking\u2026"; hPaint();
+      function fail(){
+        var at = hHist.indexOf(mineMsg); if(at>=0) hHist.splice(at, 1);
+        hDone();
+        if(state.helperPaint[a.id]===hPaint){ hBubble("user", q); hBubble("assistant", "I can't reach "+hName+" right now. Ask your leader for help."); }
+        else toast("I can't reach "+hName+" right now. Ask your leader for help.");
+      }
       sb.functions.invoke("troubleshoot", {body:{
-        mode:"lesson", kidId:a.kidId, assignmentTitle:a.title, subject:a.subject||"",
-        passage:String(a.passage||"").slice(0,8000), messages:hHist.slice(-12)
+        mode:"lesson", kidId:a.kidId, assignmentId:a.id, assignmentTitle:a.title, subject:a.subject||"",
+        passage:String(a.passage||"").slice(0,8000), messages:send
       }}).then(function(res){
         if(res.error || !res.data || !res.data.reply) return fail();
-        hSend.disabled = false; pend.textContent = res.data.reply;
-        hHist.push({role:"assistant", content:res.data.reply}); hSpeak(res.data.reply);
+        hHist.splice(hHist.indexOf(mineMsg)+1, 0, {role:"assistant", content:res.data.reply});
+        hDone(); hSpeak(res.data.reply);
       }).catch(fail);
     }
     hSend.onclick = hAsk;
@@ -8997,52 +9464,56 @@ function renderLessonDetail(){
     if(SR) wireLongMic(hMic, hIn, hAsk);
     /* Bug Hunt (Field Manual): he presses one button, the sentences he typed in the notebook boxes are checked, and only the NUMBER and KIND of writing bugs come back.
        The reply is built by the helper function from fixed wording, so it can never hand him the corrected words. */
-    if(!isAnna && /\bBug Hunt\b/.test(String(a.passage||""))){
+    if(!isAnna && card.querySelector(".mission-text .bug-mark")){
       var bugBtn = document.createElement("button"); bugBtn.type = "button"; bugBtn.id = "bugHuntBtn";
       bugBtn.textContent = "\uD83D\uDC1E Bug Hunt: count my writing bugs";
       bugBtn.style.cssText = btnCss+";width:100%;margin-top:8px;border-color:#38bdf8";
       var bugScore = document.createElement("div"); bugScore.style.cssText = "font-size:13.5px;font-weight:700;margin-top:6px";
+      hBug = bugBtn; hScore = bugScore;
       bugBtn.onclick = function(){
-        if(bugBtn.disabled || hSend.disabled) return;
-        var pieces = [];
+        if(state.helperBusy[a.id]) return;
+        var pieces = [], cut = false;
         Array.prototype.forEach.call(card.querySelectorAll(".nb textarea.nb-in"), function(t){
           var v = t.value.replace(/\s+/g, " ").trim(), label = t.getAttribute("aria-label") || "";
-          /* Only the writing boxes that come with the Bug Hunt: not a fill-in-the-blank, not the box after it. */
+          /* Only the writing boxes above the Bug Hunt heading: not a fill-in-the-blank, not the box after it. */
           var nb = t.closest(".nb"), mark = bugAnchor();
-          if(v && (!mark || (mark.compareDocumentPosition(nb) & Node.DOCUMENT_POSITION_PRECEDING))) pieces.push({label:label, text:v.slice(0,400)});
+          if(v && mark && (mark.compareDocumentPosition(nb) & Node.DOCUMENT_POSITION_PRECEDING)){ if(v.length>400) cut = true; pieces.push({label:label, text:v.slice(0,400)}); }
         });
-        if(!pieces.length){ hBubble("assistant", "Sir, I see no sentences yet. Type them in the notebook boxes above, then press Bug Hunt again."); return; }
+        if(!pieces.length){ hHist.push({role:"assistant", content:"Sir, I see no sentences yet. Type them in the notebook boxes above, then press Bug Hunt again."}); hPaint(); return; }
+        var more = pieces.length>6;
         pieces = pieces.slice(-6);
+        var note = "\n"+pieces.map(function(p, i){ return "#"+(i+1)+" is "+p.label; }).join(". ")+"."+(more ? "\nI checked only your last 6 boxes." : "")+(cut ? "\nA long box was checked only for its first 400 letters." : "");
         var said = "Count my writing bugs.\n"+pieces.map(function(p, i){ return "#"+(i+1)+": "+p.text; }).join("\n");
-        hBubble("user", "\uD83D\uDC1E How many writing bugs are in my sentences?");
-        var pend = hBubble("assistant", "Hunting\u2026");
-        bugBtn.disabled = true; hSend.disabled = true;
-        function done(msg){ bugBtn.disabled = false; hSend.disabled = false; pend.textContent = msg; }
-        sb.functions.invoke("troubleshoot", {body:{
-          mode:"lesson", bugHunt:true, labels:pieces.map(function(p){ return p.label; }), kidId:a.kidId, assignmentTitle:a.title, subject:a.subject||"",
-          passage:"", messages:[{role:"user", content:said}]
-        }}).then(function(res){
-          if(res.error || !res.data || !res.data.reply) return done("I can't reach J.A.R.V.I.S. right now. Ask your leader for help.");
-          /* An older copy of the helper function does not know Bug Hunt and might rewrite his sentences, so its answer is not shown. */
-          if(res.data.bugHunt!==true) return done("The Bug Hunt checker is not switched on yet, sir. Please tell Mom.");
-          done(res.data.reply);
-          if(typeof res.data.bugs==="number"){
-            var key = "al_bug_"+a.id, first = null;
-            try{ first = parseInt(localStorage.getItem(key), 10); }catch(e){}
-            if(!(first>=0) || res.data.bugs>first){ first = res.data.bugs; try{ localStorage.setItem(key, String(first)); }catch(e){} }
-            bugScore.textContent = "Bugs left: "+res.data.bugs+" \u00B7 Bugs squashed: "+(first-res.data.bugs);
-          }
-          hSpeak(res.data.reply);
+        var ask = {role:"user", content:"\uD83D\uDC1E How many writing bugs are in my sentences?"};
+        hHist.push(ask);
+        state.helperBusy[a.id] = "Hunting\u2026"; hPaint();
+        function done(msg){ hHist.splice(hHist.indexOf(ask)+1, 0, {role:"assistant", content:msg}); hDone(); }
+        var off = "The Bug Hunt checker is not switched on yet, or I cannot reach it, sir. Please tell Mom.";
+        /* Ask first whether the helper knows Bug Hunt: an older copy would read his sentences and might rewrite them. It refuses this empty question and saves nothing. */
+        sb.functions.invoke("troubleshoot", {body:{mode:"lesson", ping:true, kidId:a.kidId, messages:[]}}).then(function(p0){
+          if(p0.error || !p0.data || p0.data.bugHunt!==true) return done(off);
+          return sb.functions.invoke("troubleshoot", {body:{
+            mode:"lesson", bugHunt:true, pieces:pieces.length, kidId:a.kidId, assignmentId:a.id, assignmentTitle:a.title, subject:a.subject||"",
+            passage:"", messages:[{role:"user", content:said}]
+          }}).then(function(res){
+            if(res.error || !res.data || !res.data.reply) return done("I can't reach J.A.R.V.I.S. right now. Ask your leader for help.");
+            if(res.data.bugHunt!==true) return done(off);
+            if(typeof res.data.bugs==="number"){
+              var key = "al_bug_"+a.id, first = null;
+              try{ first = parseInt(localStorage.getItem(key), 10); }catch(e){}
+              if(!(first>=0) || res.data.bugs>first){ first = res.data.bugs; try{ localStorage.setItem(key, String(first)); }catch(e){} }
+              state.bugScore[a.id] = "Bugs left: "+res.data.bugs+" \u00B7 Bugs squashed: "+(first-res.data.bugs);
+            }
+            done(res.data.reply+(res.data.bugs ? note : (more || cut ? note : "")));
+            hSpeak(res.data.reply);
+          });
         }).catch(function(){ done("I can't reach J.A.R.V.I.S. right now. Ask your leader for help."); });
       };
-      /* The "Bug Hunt" paragraph on the page: boxes above it are the writing to check. */
-      var bugAnchor = function(){
-        var els2 = card.querySelectorAll(".mission-text b");
-        for(var i=0;i<els2.length;i++){ if(/^Bug Hunt/.test(els2[i].textContent)) return els2[i]; }
-        return null;
-      };
+      /* The "Bug Hunt" heading on the page: boxes above it are the writing to check. */
+      var bugAnchor = function(){ return card.querySelector(".mission-text .bug-mark"); };
       hDet.appendChild(bugBtn); hDet.appendChild(bugScore);
     }
+    hPaint();
     if(hFab){ card.appendChild(hFab); }
     card.appendChild(hDet);
   }
@@ -9257,24 +9728,40 @@ function renderLessonDetail(){
   workLabel.textContent = "My Work";
   card.appendChild(workLabel);
 
-  var blocks = normalizeBlocks(a);
+  var blocks = nbCopy(normalizeBlocks(a));   // a copy of its own: typing must not change the loaded rows behind the save's back
   /* Typing is also kept on this device the moment it happens, so a reload (update, tab discarded by the browser, crash) cannot lose it. It is cleared once the server has the draft. */
   var wbKey = "al_wb_"+a.id;
-  function textLen(bl){ return (bl||[]).reduce(function(n,b){ return n + (b && b.type==="text" && !b.notebook ? String(b.text||"").length : 0); }, 0); }
-  function noNb(bl){ return (bl||[]).filter(function(b){ return !(b && b.notebook); }); }
+  function textLen(bl){ return (bl||[]).reduce(function(n,b){ return n + (b && b.type==="text" ? String(b.text||"").length : 0); }, 0); }
   var isNb = !!card.querySelector(".nb");
-  var serverBase = JSON.parse(JSON.stringify(blocks));   // what the server is believed to hold, before anything typed on this device is put back
+  var pageSeen = null;   // what this page showed last: only changes made after that are this page's own
   var restoredNote = false;
-  try{
+  /* Its saved work is still being read from the server: an editor opened now would save over it. Notebook lessons merge, so they are not held. */
+  if(!isNb && syncState.pendingWork[a.id]){
+    var waitNote = document.createElement("div");
+    waitNote.className = "muted work-wait";
+    waitNote.style.cssText = "padding:12px;font-size:15px";
+    waitNote.textContent = "Getting your saved work\u2026 If this stays, check the internet.";
+    card.appendChild(waitNote);
+    els.view.appendChild(card);
+    syncAll();
+    return;
+  }
+  if(isNb){
+    /* One record holds everything not yet confirmed: boxes, notes, pictures, check answers and a waiting turn-in. */
+    var kept = nbGet(a.id);
+    if(kept && !(a.reviewStatus==="approved" && !state.leaderUnlocked)){ blocks = nbCopy(kept.mine); restoredNote = true; }
+    if(!blocks.some(function(b){ return !b.notebook && !b.check; })) blocks.unshift({type:"text", text:""});
+    pageSeen = nbCopy(blocks);
+  } else try{
     var bk = JSON.parse(localStorage.getItem(wbKey)||"null");
-    /* Notebook answers have their own backup (al_nb_), so an older copy here can never roll them back. */
-    if(bk && bk.blocks && textLen(bk.blocks) > textLen(blocks)){ blocks = noNb(bk.blocks).concat(blocks.filter(function(b){ return b.notebook; })); restoredNote = true; }
+    if(bk && bk.blocks && textLen(bk.blocks) > textLen(blocks)){ blocks = bk.blocks; restoredNote = true; }
   }catch(e){}
   var blocksWrap = document.createElement("div");
   card.appendChild(blocksWrap);
 
   var toolbarWrap = document.createElement("div");
   toolbarWrap.style.cssText = "display:flex;gap:8px;margin-top:8px";
+  if(a.reviewStatus==="approved" && !state.leaderUnlocked && card.querySelector(".nb")) toolbarWrap.style.display = "none";
   card.appendChild(toolbarWrap);
 
   var savedNote = document.createElement("div");
@@ -9294,77 +9781,98 @@ function renderLessonDetail(){
   }
   /* Everything typed, drawn, photographed or recorded is kept as a draft a moment after it changes, so nothing is lost if the kid leaves without tapping Turn it in.
      A draft does not count as turned in (no submittedAt), so it does not land in Mom's review queue until it is turned in. */
-  var draftTimer = null, draftSnap = JSON.stringify(blocks), nbKeyLS = "al_nb_"+a.id;
-  var nbOwner = {}, nbSending = false, nbAgain = false, nbShow = null, nbDirty = {};
-  (state.draftOwner = state.draftOwner || {})[a.id] = nbOwner;   // only the newest drawing of this lesson may save; an older one stops
+  var draftTimer = null, draftSnap = JSON.stringify(blocks), nbShow = null;
+  var nbLocked = isNb && a.reviewStatus==="approved" && !state.leaderUnlocked;
+  function nbSetLock(lock){
+    var changedLock = lock!==nbLocked;
+    nbLocked = lock;
+    /* A recording in progress is finished (and kept in the draft) before its button is hidden. */
+    if(lock && recorder && recorder.state!=="inactive") recorder.stop();
+    Array.prototype.forEach.call(card.querySelectorAll(".nb-in"), function(x){ x.readOnly = lock; });
+    toolbarWrap.style.display = lock ? "none" : "flex";   // no new pictures, drawings or notes on an approved lesson
+    if(changedLock) renderBlocks(true);
+  }
+  /* Notebook lessons: add this page's change to whatever is waiting now (a picture that finishes uploading after the lesson was left, or a second tab,
+     adds its own change and never replaces newer typing), keep it on this device at once, then merge it into the server's copy (nbSync). */
+  function nbRecord(extra){
+    var changed = nbCanon(blocks)!==nbCanon(pageSeen);
+    if(!changed && !extra) return;
+    var d = {base: nbCopy(pageSeen), mine: nbCopy(blocks), extra: extra || null};
+    pageSeen = nbCopy(blocks);
+    nbQueue(a.id, d);
+  }
+  function nbChanged(delay){ nbRecord(); nbLater(a.id, delay); }
+  function attachWork(block){
+    var now = state.assignments[a.id]||a;
+    if(isNb && (nbLocked || (now.reviewStatus==="approved" && !state.leaderUnlocked))){
+      var mine = nbCopy(pageSeen); mine.push(block);
+      nbQueue(a.id, {base: nbCopy(pageSeen), mine: mine, extra: {blocked:true}});
+      toast("This lesson was approved while that was uploading, so it was not added.");
+      return;
+    }
+    blocks.push(block); renderBlocks();
+  }
   function scheduleDraft(delay){
+    if(isNb){ nbChanged(typeof delay==="number" ? delay : 1500); return; }
     clearTimeout(draftTimer);
     draftTimer = setTimeout(function(){
-      if(isNb){ syncNotebook(); return; }
       var j = JSON.stringify(blocks);
       if(j===draftSnap || !db) return;
       draftSnap = j; a.workBlocks = blocks;
       if(state.assignments[a.id]) state.assignments[a.id].workBlocks = blocks;
       db.doc("assignments/"+a.id).updateQuiet({workBlocks: blocks}).then(function(res){
-        if(res && !res.error){
-          try{ if(JSON.stringify(JSON.parse(localStorage.getItem(wbKey)||"{}").blocks)===j) localStorage.removeItem(wbKey); }catch(e){}
-        }
+        if(res && !res.error){ try{ if(JSON.stringify(JSON.parse(localStorage.getItem(wbKey)||"{}").blocks)===j) localStorage.removeItem(wbKey); }catch(e){} }
       });
       savedNote.textContent = "Saved \u2705";
     }, typeof delay==="number" ? delay : 3000);
   }
-  /* Notebook lessons: read the server's copy, merge, then write. "Saved" is only said once the server has it, a failed save is tried again,
-     and an approved lesson is never written over. */
-  function syncNotebook(){
-    if(!db || state.draftOwner[a.id]!==nbOwner) return;
-    if(nbSending){ nbAgain = true; return; }
-    nbSending = true;
-    var sent = null;
-    function done(){ nbSending = false; if(nbAgain){ nbAgain = false; scheduleDraft(0); } }
-    function failed(){ nbSending = false; savedNote.textContent = "Not saved yet. It is kept on this device and will be tried again."; scheduleDraft(15000); }
-    sb.from("al_assignments").select("work_blocks,review_status").eq("id", a.id).then(function(res){
-      if(!res || res.error || !res.data || !res.data[0]) return failed();
-      var row = res.data[0];
-      if(row.review_status==="approved" && !state.leaderUnlocked){ savedNote.textContent = "\uD83D\uDD12 Already approved, so it can't be changed"; return done(); }
-      var server = Array.isArray(row.work_blocks) ? row.work_blocks : [];
-      sent = JSON.parse(JSON.stringify(blocks));
-      var merged = mergeNotebookWork(serverBase, sent, server);
-      function landed(){
-        if(state.draftOwner[a.id]!==nbOwner) return;
-        serverBase = JSON.parse(JSON.stringify(merged));
-        /* Anything typed while this was on its way stays on top of what was just saved. */
-        var next = mergeNotebookWork(sent, blocks, merged);
-        if(!next.some(function(b){ return !b.notebook; })) next.unshift({type:"text", text:""});
-        var restChanged = stableJson(noNb(next))!==stableJson(noNb(blocks));
-        if(restChanged) blocks = next;
-        else { var mineNb = blocks.filter(function(b){ return b.notebook; })[0], nextNb = next.filter(function(b){ return b.notebook; })[0];
-          if(mineNb && nextNb){ mineNb.answers = nextNb.answers; mineNb.text = nextNb.text; } else if(nextNb) blocks.push(nextNb); else if(mineNb) blocks.splice(blocks.indexOf(mineNb), 1); }
-        draftSnap = JSON.stringify(blocks); a.workBlocks = blocks;
-        if(state.assignments[a.id]) state.assignments[a.id].workBlocks = blocks;
-        if(nbShow) nbShow();
-        if(restChanged) renderBlocks();
-        var typedSince = stableJson(mergeNotebookWork(merged, blocks, merged))!==stableJson(merged);
-        if(typedSince){ nbAgain = true; }
-        else {
-          try{ localStorage.removeItem(nbKeyLS); }catch(e){}
-          Object.keys(nbDirty).forEach(function(k){ delete nbDirty[k]; });
-          try{ if(stableJson(noNb(JSON.parse(localStorage.getItem(wbKey)||"{}").blocks))===stableJson(noNb(sent))) localStorage.removeItem(wbKey); }catch(e){}
-          savedNote.textContent = "Saved \u2705";
-        }
-        done();
+  /* What the save says back to this page. "Saved" is only shown once the server has it. */
+  if(isNb) nbHooks[a.id] = function(what, data){
+    if(what==="stored"){ savedNote.textContent = data ? "Saved on this device \u2705" : NB_WARN; return; }
+    if(what==="offline"){ savedNote.textContent = nbSafe[a.id]===false ? NB_WARN : "Not saved yet. It is kept on this device and will be tried again."; return; }
+    if(what==="approved"){
+      if(!state.leaderUnlocked){
+        var okd = nbCopy((data && data.blocks) || []);
+        blocks = okd; pageSeen = nbCopy(okd);
+        nbSetLock(true); renderBlocks(true); if(nbShow) nbShow();
       }
-      var nothingNew = stableJson(merged)===stableJson(server) || (!server.length && !mergeNotebookWork([], merged, []).some(function(b){ return b.notebook || b.url || b.check || b.text; }));
-      if(nothingNew) return landed();
-      if(SG.guard("assignments", a.id, {workBlocks: merged}, true)) return done();
-      var q = sb.from("al_assignments").update({work_blocks: merged}).eq("id", a.id);
-      if(!state.leaderUnlocked) q = q.or("review_status.is.null,review_status.neq.approved");
-      q.then(function(r2){ if(!r2 || r2.error) failed(); else landed(); }, failed);
-    }, failed);
-  }
+      savedNote.textContent = "\uD83D\uDD12 Already approved, so it can't be changed. What you typed is still kept on this device."; return;
+    }
+    if(what==="review"){
+      a.reviewStatus = data.status; a.reviewNote = data.note;
+      var fb = card.querySelector("#flagBanner");
+      if(fb && data.status!=="flagged"){ fb.innerHTML = ""; fb.removeAttribute("style"); }
+      else if(fb){
+        fb.style.cssText = "margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--coral-soft);color:var(--coral);font-weight:600;font-size:13.5px";
+        fb.textContent = "\uD83D\uDEA9 Your leader flagged this \u2014 please take another look"+(data.note ? ": "+data.note : ".");
+      }
+      var lock = data.status==="approved" && !state.leaderUnlocked;
+      nbSetLock(lock);
+      if(lock) savedNote.textContent = "\uD83D\uDD12 Already approved, so it can't be changed";
+      return;
+    }
+    if(data){
+      var next = nbCopy(data.blocks);
+      if(!next.some(function(b){ return !b.notebook && !b.check; })) next.unshift({type:"text", text:""});
+      var rest = function(l){ return nbCanon(l.filter(function(b){ return !b.notebook && !b.check; })); };
+      if(rest(next)!==rest(blocks)){ blocks = next; if(nbShow) nbShow(); renderBlocks(true); }
+      else {
+        ["notebook","check"].forEach(function(flag){
+          var mineB = blocks.filter(function(b){ return b[flag]; })[0], nextB = next.filter(function(b){ return b[flag]; })[0];
+          if(mineB && nextB){ mineB.answers = nextB.answers; mineB.text = nextB.text; } else if(nextB) blocks.push(nextB); else if(mineB) blocks.splice(blocks.indexOf(mineB), 1);
+        });
+        if(nbShow) nbShow();
+      }
+      pageSeen = nbCopy(blocks);
+      a.workBlocks = blocks; if(state.assignments[a.id]) state.assignments[a.id].workBlocks = blocks;
+    }
+    if(what==="saved") savedNote.textContent = "Saved \u2705";
+    else if(what==="saving") savedNote.textContent = "Saving\u2026";
+  };
   if(restoredNote){ savedNote.textContent = "Got back what you were typing \u2705"; setTimeout(function(){ scheduleDraft(); }, 0); }
   var scratchStatus = null;
-  function renderBlocks(){
-    scheduleDraft();
+  function renderBlocks(fromSave){
+    if(!fromSave) scheduleDraft();
     blocksWrap.innerHTML = "";
     blocks.forEach(function(block, i){
       var row = document.createElement("div");
@@ -9380,8 +9888,9 @@ function renderLessonDetail(){
         ta.value = block.text || "";
         ta.placeholder = isAnnaMode ? "Type here if you want to (you can also show or tell it above!)" : "Type your answer, notes, or steps here...";
         ta.rows = 4;
+        ta.readOnly = nbLocked;
         ta.style.cssText = "width:100%;font:inherit;font-size:14px;padding:10px 34px 10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--paper);color:var(--text);resize:vertical;box-sizing:border-box";
-        ta.oninput = function(){ block.text = ta.value; try{ localStorage.setItem(wbKey, JSON.stringify({t:Date.now(), blocks:blocks})); }catch(e){} scheduleDraft(); };
+        ta.oninput = function(){ block.text = ta.value; if(!isNb){ try{ localStorage.setItem(wbKey, JSON.stringify({t:Date.now(), blocks:blocks})); }catch(e){} } scheduleDraft(); };
         row.appendChild(ta);
       } else if(block.type==="image"){
         var img = document.createElement("img");
@@ -9395,7 +9904,7 @@ function renderLessonDetail(){
       rmBtn.title = "Remove";
       rmBtn.style.cssText = "position:absolute;top:6px;right:6px;background:var(--card);border:1px solid var(--border);border-radius:50%;width:24px;height:24px;line-height:1;color:var(--text-dim)";
       rmBtn.onclick = function(){ blocks.splice(i,1); if(blocks.length===0) blocks.push({type:"text", text:""}); renderBlocks(); };
-      row.appendChild(rmBtn);
+      if(!nbLocked) row.appendChild(rmBtn);
       blocksWrap.appendChild(row);
     });
     if(typeof scratchStatus==="function") scratchStatus();
@@ -9407,55 +9916,53 @@ function renderLessonDetail(){
     var nbEls = Array.prototype.slice.call(card.querySelectorAll(".nb"));
     if(!nbEls.length) return;
     var locked = (state.assignments[a.id]||a).reviewStatus==="approved" && !state.leaderUnlocked;
+    var shown = Object.create(null); nbEls.forEach(function(el){ shown[el.getAttribute("data-k")] = 1; });
     function nbBlock(make){
       var b = blocks.filter(function(x){ return x.notebook; })[0];
       if(!b && make){ b = {type:"text", notebook:true, text:"", answers:{}}; blocks.push(b); }
       return b;
     }
-    var answers = Object.assign({}, (nbBlock()||{}).answers || {});
-    function put(){
-      var ordered = {};   // lesson order for Mom; answers to a prompt that has since been reworded stay at the end
-      nbEls.forEach(function(el){ var k = el.getAttribute("data-k"); if(answers[k]) ordered[k] = answers[k]; });
-      Object.keys(answers).forEach(function(k){ if(!ordered[k]) ordered[k] = answers[k]; });
-      var b = nbBlock(true); b.answers = ordered; b.text = notebookText(ordered);
-    }
+    function answersNow(){ return (nbBlock()||{}).answers || {}; }
+    /* Answers typed under a prompt that has since been reworded are shown, not hidden. */
+    var older = document.createElement("div"); older.className = "nb-old muted"; older.style.cssText = "font-size:13px;white-space:pre-wrap;margin:8px 0";
+    nbEls[nbEls.length-1].parentNode.appendChild(older);
     nbShow = function(){   // after a save, show anything that came from another device (never in the box being typed in)
-      answers = Object.assign({}, (nbBlock()||{}).answers || {});
+      var answers = answersNow(), old = {};
+      Object.keys(answers).forEach(function(k){ if(!shown[k]) old[k] = answers[k]; });
+      older.textContent = notebookText(old).replace(/^Notebook:/, "Answers from before the lesson changed:");
       nbEls.forEach(function(el){
         var key = el.getAttribute("data-k");
         Array.prototype.forEach.call(el.querySelectorAll(".nb-in"), function(inp){
-          var v = (answers[key]||[])[+inp.getAttribute("data-i")] || "";
-          if(document.activeElement!==inp && inp.value!==v) inp.value = v;
+          var v = (own(answers, key)||[])[+inp.getAttribute("data-i")] || "";
+          if(inp.value===v) return;
+          /* Every keystroke is already in the answers, so a difference means it changed somewhere else, even in the box being used. */
+          var using = document.activeElement===inp;
+          inp.value = v;
+          if(using){ try{ inp.setSelectionRange(v.length, v.length); }catch(e){} toast("This box was changed on another device. Check it before you go on."); }
         });
       });
     };
-    var kept = null, dirty = nbDirty;   // dirty = only the boxes typed in on this device and not yet confirmed by the server
-    try{ kept = JSON.parse(localStorage.getItem(nbKeyLS)||"null"); }catch(e){}
-    if(kept && kept.answers && !locked){
-      /* Typed on this device and never confirmed by the server (reload, closed tab, no connection): put it back and send it. */
-      var live = state.assignments[a.id] || a;
-      if(!live.submittedAt || !(Date.parse(live.submittedAt) > kept.t)){
-        Object.assign(answers, kept.answers); Object.assign(dirty, kept.answers); put();
-      } else { try{ localStorage.removeItem(nbKeyLS); }catch(e){} }
-    }
+    nbShow();
     nbEls.forEach(function(el){
       var key = el.getAttribute("data-k");
       Array.prototype.forEach.call(el.querySelectorAll(".nb-in"), function(inp){
         var i = +inp.getAttribute("data-i");
-        inp.value = (answers[key]||[])[i] || "";
+        inp.value = (own(answersNow(), key)||[])[i] || "";
         inp.readOnly = locked;
         inp.oninput = function(){
-          var vals = (answers[key]||[]).slice(); vals[i] = inp.value;
+          var b = nbBlock(true), answers = Object.assign({}, b.answers), vals = (own(answers, key)||[]).slice();
+          vals[i] = inp.value;
           for(var q=0;q<vals.length;q++) if(vals[q]==null) vals[q] = "";
-          answers[key] = vals; dirty[key] = vals; put();
-          try{ var prior = JSON.parse(localStorage.getItem(nbKeyLS)||"null"); localStorage.setItem(nbKeyLS, JSON.stringify({t:Date.now(), answers:Object.assign({}, prior && prior.answers, dirty)})); }catch(e){}
+          answers[key] = vals;
+          b.answers = answers; b.text = notebookText(answers);
           savedNote.textContent = "Saving\u2026";
-          scheduleDraft(1500);
+          nbChanged(1500);
         };
-        inp.onchange = function(){ scheduleDraft(0); };
+        inp.onchange = function(){ nbChanged(0); };
+        inp.onblur = function(){ var v = (own(answersNow(), key)||[])[i] || ""; if(inp.value!==v) inp.value = v; };
       });
     });
-    scheduleDraft(0);   // on opening: fetch what the server has (another device may have typed) and send anything still waiting here
+    nbLater(a.id, 0);   // on opening: fetch what the server has and send anything still waiting here
   })();
 
   var addTextBtn = document.createElement("button");
@@ -9488,8 +9995,7 @@ function renderLessonDetail(){
       addPicLabel.appendChild(picInput);
       if(res.error){ toast("⚠️ Couldn't upload"+(res.error.message ? ": "+res.error.message : " — check your connection and try again")); return; }
       var url = sb.storage.from("lesson-uploads").getPublicUrl(path).data.publicUrl;
-      blocks.push({type:"image", url: url});
-      renderBlocks();
+      attachWork({type:"image", url: url});
       picInput.value = "";
     });
   };
@@ -9536,7 +10042,7 @@ function renderLessonDetail(){
           camBtn.textContent = "Saving…";
           uploadWork(blob, "photo.jpg", function(url){
             camBtn.textContent = "📷 Show it";
-            if(url){ blocks.push({type:"image", url:url}); renderBlocks(); }
+            if(url){ attachWork({type:"image", url:url}); }
           });
         }, "image/jpeg", 0.85);
       };
@@ -9552,6 +10058,7 @@ function renderLessonDetail(){
     if(recorder){ recorder.stop(); return; }
     if(!navigator.mediaDevices || !window.MediaRecorder){ toast("Recording isn't available here"); return; }
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      if(nbLocked){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }   // approved while the microphone was being allowed
       recorder = new MediaRecorder(stream); recChunks = [];
       recorder.ondataavailable = function(e){ if(e.data && e.data.size) recChunks.push(e.data); };
       recorder.onstop = function(){
@@ -9561,7 +10068,7 @@ function renderLessonDetail(){
         voiceBtn.textContent = "Saving…";
         uploadWork(blob, "voice.webm", function(url){
           voiceBtn.textContent = "🎤 Tell it";
-          if(url){ blocks.push({type:"audio", url:url}); renderBlocks(); }
+          if(url){ attachWork({type:"audio", url:url}); }
         });
       };
       recorder.start();
@@ -9689,9 +10196,9 @@ function renderLessonDetail(){
       addDrawingBtn.disabled = true; addDrawingBtn.textContent = "Saving…";
       canvas.toBlob(function(blob){
         uploadWork(blob, "drawing.png", function(url){
-          blocks.push({type:"image", url: url || canvas.toDataURL("image/png")});
+          attachWork({type:"image", url: url || canvas.toDataURL("image/png")});
           drawWrap.style.display = "none"; drawWrap.innerHTML = ""; addDrawBtn.disabled = false;
-          renderBlocks();
+          
         });
       }, "image/png");
     };
@@ -9705,12 +10212,20 @@ function renderLessonDetail(){
     var live0 = state.assignments[a.id] || a;
     if(live0.reviewStatus==="approved" && !state.leaderUnlocked){ savedNote.textContent = "\uD83D\uDD12 Already approved, so it can't be changed"; toast("\uD83D\uDD12 This was already checked and approved, so it can't be changed."); return; }
     var now = new Date().toISOString();
+    if(isNb){
+      /* Turned in through the merging save, so an old page can never erase what another device added. A sent-back note stays on screen until the server has the turn-in. */
+      nbRecord({submit: {id: nbNewId(), at: now, unflag: a.reviewStatus==="flagged" && !quizHelpHold(a), note: a.reviewNote || null}, blocked: false});
+      a.workBlocks = blocks;
+      if(state.assignments[a.id]) Object.assign(state.assignments[a.id], {workBlocks: blocks, submittedAt: now});
+      savedNote.textContent = nbSafe[a.id]===false ? NB_WARN : "Saved on this device \u2705";
+      nbSync(a.id);
+      return;
+    }
     var updates = {workBlocks: blocks, submittedAt: now};
     if(a.reviewStatus==="flagged" && !quizHelpHold(a)){ updates.reviewStatus = null; updates.reviewNote = null; a.reviewStatus = null; a.reviewNote = null; var fb = card.querySelector("#flagBanner"); if(fb) fb.innerHTML = ""; }
     a.workBlocks = blocks; draftSnap = JSON.stringify(blocks);
     if(state.assignments[a.id]) Object.assign(state.assignments[a.id], {workBlocks: blocks, submittedAt: now, reviewStatus: a.reviewStatus, reviewNote: a.reviewNote});
     db.doc("assignments/"+a.id).update(updates);
-    try{ localStorage.removeItem("al_nb_"+a.id); }catch(e){}   /* the turn-in is kept by the outbox now */
     savedNote.textContent = "Saved on this device \u2705";
   }
 
@@ -9728,7 +10243,7 @@ function renderLessonDetail(){
       cb.text = "Answers:\n"+Object.keys(cb.answers).map(function(k){ return "- "+k+" -> "+cb.answers[k]; }).join("\n");
       a.workBlocks = blocks;
       if(state.assignments[a.id]) state.assignments[a.id].workBlocks = blocks;
-      if(isNb) scheduleDraft(0);
+      if(isNb) nbChanged(0);
       else if(db) db.doc("assignments/"+a.id).updateQuiet({workBlocks: blocks});
     }
     var SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -11508,6 +12023,7 @@ function logBreak(kidId){
 function toRow(coll, obj){
   var map = FIELD_MAP[coll], row = {};
   Object.keys(obj).forEach(function(k){ row[map[k]||k] = obj[k]; });
+  if(coll==="assignments" && row.work_blocks) row.work_blocks = nbStamp(row.work_blocks);
   return row;
 }
 function fromRow(coll, row){
@@ -29588,7 +30104,24 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Column Power: Add in a Place Value Chart", "step": "See It Done", "src": "pictures/column-power-chart.webp", "w": 1086, "h": 1448, "alt": "See It Done: 27 + 45 in a Chart. 1: Tens and Ones 2: 27 and 45 3: 7 + 5 = 12 4: Write 2. Carry 1. 5: 1 + 2 + 4 = 7. Answer 72."},
  {"kid": "kid1", "title": "Stack It Up: The Step-by-Step Way", "step": "See It Done", "src": "pictures/stack-it-up.webp", "w": 1086, "h": 1448, "alt": "See It Done: Stack 27 and 54. 1: Stack 27 and 54. 2: 7 + 4 = 11 3: Write 1. Carry 1. 4: 1 + 2 + 5 = 8 5: 27 + 54 = 81"},
  {"kid": "kid1", "title": "Missing Number Mystery: Find the Box", "step": "See It Done", "src": "pictures/missing-number-mystery.webp", "w": 1024, "h": 1536, "alt": "See It Done: Find the Box. 1: 12 - ___ = 5 2: Draw a line from 5 to 12. 3: 7 hops 4: The box is 7. 5: 12 - 7 = 5"},
- {"kid": "kid1", "title": "Unit 3 Boss Game: Add Within 100 Race", "step": "See It Done", "src": "pictures/add-race-boss-game.webp", "w": 1199, "h": 1312, "alt": "See It Done: One Round of the Race. 1: My number: 34 2: Stuffie's number: 23 3: 34 + 23 = 57 4: 34 > 23 5: I get 1 point."}
+ {"kid": "kid1", "title": "Unit 3 Boss Game: Add Within 100 Race", "step": "See It Done", "src": "pictures/add-race-boss-game.webp", "w": 1199, "h": 1312, "alt": "See It Done: One Round of the Race. 1: My number: 34 2: Stuffie's number: 23 3: 34 + 23 = 57 4: 34 > 23 5: I get 1 point."},
+ {"kid": "kid1", "title": "Food Detective: Follow Your Bread \ud83c\udf5e", "step": "See It Done", "src": "pictures/food-detective-bread.webp", "w": 1024, "h": 1536, "alt": "See It Done: Follow the Bread. 1: Draw four boxes in a row. 2: First, wheat grows on a farm. 3: Next, the wheat is ground into flour. 4: Then, dough bakes in a pan. 5: Last, the bread is sliced and bagged."},
+ {"kid": "kid1", "title": "Storm Sorters: Tornado or Hurricane? \ud83c\udf2a\ufe0f", "step": "See It Done", "src": "pictures/storm-sorters.webp", "w": 1024, "h": 1536, "alt": "See It Done: Cat and Dog. 1: Draw two big circles that cross. 2: Write Cat on one and Dog on the other. 3: Write has fur in the middle. 4: Write meows in the cat side. 5: Write barks in the dog side."},
+ {"kid": "kid1", "title": "Candy Math Friday: Open a Ten Treats \ud83c\udf6c", "step": "See It Done", "src": "pictures/candy-open-a-ten.webp", "w": 1199, "h": 1312, "alt": "See It Done: Open a Ten With Candy. 1: 23 is 2 tens and 3 ones. 2: 3 loose are not enough. 3: Regroup: open a ten. 4: Take 7 away. 5: 23 - 7 = 16"},
+ {"kid": "kid1", "title": "Check by Adding: Write Your Subtracting Steps", "step": "See It Done", "src": "pictures/check-by-adding.webp", "w": 1024, "h": 1536, "alt": "See It Done: Solve and Check. 1: 85 - 33 2: 85 - 30 = 55 3: 55 - 3 = 52 4: 52 + 33 = 85 5: It matches!"},
+ {"kid": "kid1", "title": "Column Power: Subtract in a Place Value Chart", "step": "See It Done", "src": "pictures/column-power-subtract.webp", "w": 1024, "h": 1536, "alt": "See It Done: 74 - 16 in a Chart. 1: 74 and 16 2: 4 is too few. 3: 6 tens and 14 ones 4: 14 - 6 = 8, 6 - 1 = 5 5: 74 - 16 = 58"},
+ {"kid": "kid1", "title": "Count Up to Find the Difference", "step": "See It Done", "src": "pictures/count-up-difference.webp", "w": 1086, "h": 1448, "alt": "See It Done: Count Up From 38. 1: From 38 up to 62 2: Hop 2 to 40. 3: Hop 20 to 60. 4: Hop 2 to 62. 5: 62 - 38 = 24"},
+ {"kid": "kid1", "title": "Detective Day: Find and Fix the Mistake", "step": "See It Done", "src": "pictures/detective-day.webp", "w": 1024, "h": 1536, "alt": "See It Done: Catch the Mistake. 1: Is 74 right? 2: 20 + 50 = 70 3: 9 + 4 = 13 4: 70 + 13 = 83 5: 29 + 54 = 83"},
+ {"kid": "kid1", "title": "Hop Back in Tens, Then Ones", "step": "See It Done", "src": "pictures/hop-back-tens-ones.webp", "w": 1086, "h": 1448, "alt": "See It Done: 68 - 23 With Hops. 1: Draw a line. Start at 68. 2: Split 23 into 20 and 3. 3: Big hop back 20 to 48. 4: Little hop back 3 to 45. 5: 68 - 23 = 45"},
+ {"kid": "kid1", "title": "Roll and Add: Three Dice", "step": "See It Done", "src": "pictures/roll-and-add.webp", "w": 1024, "h": 1536, "alt": "See It Done: Add Three Dice. 1: Roll 4, 3, and 6. 2: 4 + 3 + 6 3: 4 and 6 make 10. 4: 10 + 3 = 13 5: 4 + 3 + 6 = 13"},
+ {"kid": "kid1", "title": "Shape Hunt: Find 3-D Shapes at Home", "step": "See It Done", "src": "pictures/shape-hunt-3d.webp", "w": 1024, "h": 1536, "alt": "See It Done: Shapes at Home. 1: Box: rectangular prism 2: 6 flat faces 3: Can: 2 flat faces 4: Ball: 0 flat faces 5: Hat: a cone"},
+ {"kid": "kid1", "title": "Stack It Up: Subtract the Step-by-Step Way", "step": "See It Done", "src": "pictures/stack-it-up-subtract.webp", "w": 1024, "h": 1536, "alt": "See It Done: Stack 91 and 37. 1: Stack 91 and 37. 2: 1 is too few. 3: Open a ten. 4: 11 - 7 = 4, 8 - 3 = 5 5: 91 - 37 = 54"},
+ {"kid": "kid1", "title": "Unit 4 Boss Game: Subtract Within 100 Challenge", "step": "See It Done", "src": "pictures/subtract-boss-game.webp", "w": 1024, "h": 1536, "alt": "See It Done: One Round of the Game. 1: My number: 52 2: Stuffie's number: 25 3: 52 - 25 = 27 4: 27 + 25 = 52 5: I get 1 point."},
+ {"kid": "kid1", "title": "Take Too Much, Give Some Back", "step": "See It Done", "src": "pictures/take-too-much.webp", "w": 1024, "h": 1536, "alt": "See It Done: Take Too Much. 1: 71 - 27 2: 27 is close to 30. 3: 71 - 30 = 41 4: Give 3 back. 5: 71 - 27 = 44"},
+ {"kid": "kid1", "title": "Tally Time: Count and Make a Picture Graph", "step": "See It Done", "src": "pictures/tally-time.webp", "w": 1086, "h": 1448, "alt": "See It Done: Count 7 Spoons. 1: 7 spoons 2: Cross 4 lines. That is 5. 3: 2 more lines 4: Draw 7 small spoons. 5: 5 + 2 = 7"},
+ {"kid": "kid1", "title": "Tens from Tens, Ones from Ones: Break Apart Both", "step": "See It Done", "src": "pictures/tens-from-tens.webp", "w": 1024, "h": 1536, "alt": "See It Done: 86 - 24. 1: 86 is 8 lines and 6 dots. 2: Cross out 2 lines. 3: Cross out 4 dots. 4: 6 lines and 2 dots left 5: 86 - 24 = 62"},
+ {"kid": "kid1", "title": "Zoom to the Ten: Subtract a One-Digit Number", "step": "See It Done", "src": "pictures/zoom-to-the-ten.webp", "w": 1086, "h": 1448, "alt": "See It Done: 43 - 7 With Hops. 1: Draw a line. Start at 43. 2: Split 7 into 3 and 4. 3: Hop back 3 to 40. 4: Hop back 4 to 36. 5: 43 - 7 = 36"},
+ {"kid": "kid1", "title": "We the People: Our Big Rule Book \ud83d\udcdc", "step": "See It Done", "src": "pictures/we-the-people-rule-book.webp", "w": 1116, "h": 1410, "alt": "See It Done: Build on the Rule Book. 1: Draw a thick bottom block. 2: Write Constitution on it. 3: Draw walls and a roof on top. 4: Cover the block. What holds it up?"}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -29770,7 +30303,8 @@ function agendaHtml(which){
       else if(!list.length) h += '<div class="it gather">Nothing planned today.</div>';
       list.forEach(function(a){
         total++;
-        h += '<div class="it">'+(a.done ? "☑ " : "☐ ")+esc(a.title||"")+(a.reviewStatus==="flagged" ? ' <span class="fl">sent back: try again</span>' : "")+'</div>';
+        var planned = sdPlannedAt(a);
+        h += '<div class="it">'+(a.done ? "☑ " : "☐ ")+(planned ? esc(planned)+" " : "")+esc(a.title||"")+(a.reviewStatus==="flagged" ? ' <span class="fl">sent back: try again</span>' : "")+'</div>';
         var g = agendaGather(a); if(g) h += '<div class="gather">Gather: '+esc(g)+(/\.\.\.$/.test(g) ? '' : '.')+'</div>';
       });
       h += '</div>';
@@ -29782,7 +30316,7 @@ function agendaHtml(which){
     var kd = kidData(kid), anna = kid==="kid1", clk = sdClock(), A = sdAssign(kid, assignmentsFor(kid, iso));
     var h = '<div class="ed '+cls+'"><div class="kick">'+esc((kd.name||"Scholar")+"'s Edition")+(kd.grade!=null ? " · Grade "+esc(String(kd.grade)) : "")+'</div>';
     SD_BLOCKS.forEach(function(b0){
-      var b = sdBlockFor(kid, b0.key), list = A.by[b0.key] || [], when = fmtClock(b.s)+" to "+fmtClock(b.e);
+      var b = sdBlockFor(kid, b0.key, iso), list = A.by[b0.key] || [], when = fmtClock(b.s)+" to "+fmtClock(b.e);
       if(b.kind!=="work"){
         h += '<div class="brk"><span class="tm">'+esc(when)+'</span> '+esc(b.label)+(b.check ? " (Mom checks your work)" : "")+'</div>';
         return;
@@ -30161,16 +30695,20 @@ function schedDatedHere(a){
   return !w || a.date===w || w>=todayISO();
 }
 function hwPageNo(a){ var m = /^Handwriting p\. (\d+)/.exec(String(a.title||"")); return m ? parseInt(m[1], 10) : 9999; }
+function missionDates(kid){
+  var days = {};
+  Object.keys(state.assignments).forEach(function(id){ var a = state.assignments[id]; if(a.kidId===kid && a.date && a.reviewStatus!=="retired" && isMissionLesson(a)) days[a.date] = true; });
+  return days;
+}
 function planKid(kid, today){
   var occ = {}, queues = {}, items = [], fridayFixed = [];   // fridayFixed: finished or started project lessons dated on a Friday; they stay where they are and are only reported
   function day(iso){ return occ[iso] = occ[iso] || {n:0, cls:{}, teach:0}; }
-  /* A date holding mission lessons (their own block names) is a hand-built day: those lessons never move, and nothing else is moved onto that date. */
-  var missionDay = {}, missionCount = {};
-  Object.keys(state.assignments).forEach(function(id){ var a = state.assignments[id]; if(a.kidId===kid && a.date && a.reviewStatus!=="retired" && MISSION_BLOCKS[a.block]){ missionCount[a.date] = (missionCount[a.date]||0)+1; if(missionCount[a.date]>=3) missionDay[a.date] = true; } });
+  /* A date holding even one mission lesson is a hand-built day: nothing on it moves and nothing is moved onto it, however many rows have arrived. */
+  var missionDay = missionDates(kid);
   Object.keys(state.assignments).forEach(function(id){
     var a = state.assignments[id];
     if(a.kidId!==kid || !a.date || a.reviewStatus==="retired" || a.skillId==="offscreen-friday") return;
-    if(MISSION_BLOCKS[a.block] || (missionDay[a.date] && (a.block==="math" || a.block==="faith"))) return;
+    if(isMissionLesson(a) || missionDay[a.date]) return;
     if(a.date<today && !(kid==="kid1" && isWarmup(a) && !a.done && !hasWork(a))) return;   /* past dates are left alone, except Anna's unfinished Handwriting pages: they come back first, in page order (11 Nov 2026, Mom: "she didn't see them") */
     if(a.done || hasWork(a) || (RHYTHM_EXEMPT[a.skillId] && schedDatedHere(a)) || schedKeepHere(a)){
       if(isWeekendIso(a.date)) return;
@@ -31088,11 +31626,13 @@ function catchUpCard(){
       var spread = document.createElement("button"); spread.type = "button"; spread.className = "reward-skip"; spread.style.cssText = "opacity:1;border:1px solid var(--border);font-size:12px;padding:5px 10px;color:var(--ink)";
       spread.textContent = "Bring them all back, spread out";
       spread.onclick = function(){
-        var movable = list.filter(function(x){ return !MISSION_BLOCKS[x.a.block]; });   /* a missed mission day is hand-built: it is not scattered (use "Bring back" on one) */
+        var movable = list.filter(function(x){ return !isMissionLesson(x.a); });   /* a missed mission day is hand-built: it is not scattered (use "Bring back" on one) */
         if(!movable.length){ toast("These are mission lessons. Bring them back one at a time."); return; }
         if(!window.confirm("Spread "+movable.length+" old lessons over the coming school days for "+name+"?")) return;
         var counts = loadCounts();
-        movable.forEach(function(x){ var dest = nextRoomDate(k.id, today, counts); counts[k.id+"|"+dest] = (counts[k.id+"|"+dest]||0)+1; x.a.date = dest; db.doc("assignments/"+x.id).update({date:dest}); });
+        var held = missionDates(k.id);
+        movable.forEach(function(x){ var dest = nextRoomDate(k.id, today, counts), tries = 0;
+          while(held[dest] && tries++<60){ var nd = new Date(dest+"T00:00:00"); nd.setDate(nd.getDate()+1); dest = nextRoomDate(k.id, isoDate(nd), counts); } counts[k.id+"|"+dest] = (counts[k.id+"|"+dest]||0)+1; x.a.date = dest; db.doc("assignments/"+x.id).update({date:dest}); });
         toast("Spread out ✓"); renderLeaderArea();
       };
       head.appendChild(spread);
@@ -37790,7 +38330,7 @@ function syncSoon(){ clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, 25
    - Nothing is replaced or re-rendered when the data is identical to last time, which also stops a
      poll from overwriting an optimistic local change that is still being saved.
    - Hidden tabs don't poll; coming back to the tab syncs immediately. */
-var syncState = {running:false, again:false, lastFull:0, lastSlow:0, lightCols:null, sig:"", sigSlow:""};
+var syncState = {running:false, again:false, lastFull:0, lastSlow:0, lightCols:null, sig:"", sigSlow:"", sigWork:"", pendingWork:{}};   // pendingWork: lessons whose work still has to be read again
 var lastTouchAt = Date.now();
 function syncAll(force){
   if(!HOUSEHOLD_ID) return;
@@ -37832,8 +38372,10 @@ function syncAll(force){
     } else {
       assignRows.forEach(function(r){
         var prev = state.assignments[r.id];
-        if(prev && prev.workBlocks!==undefined && (r.submitted_at||null)===(prev.submittedAt||null)) r.work_blocks = prev.workBlocks;
-        else if(r.submitted_at) needWork.push(r.id);
+        /* A new or lifted approval means the cached work may not be what was approved, so it is read again. */
+        var sameReview = !prev || (r.review_status||null)===(prev.reviewStatus||null);
+        if(!syncState.pendingWork[r.id] && prev && prev.workBlocks!==undefined && sameReview && (r.submitted_at||null)===(prev.submittedAt||null)) r.work_blocks = prev.workBlocks;
+        else if(r.submitted_at || !sameReview) syncState.pendingWork[r.id] = (r.review_status||"")+"|"+(r.submitted_at||"");
         if(prev && prev.passage!==undefined && prev.quiz!==undefined){ r.passage = prev.passage; r.quiz = prev.quiz; }
         else needHeavy.push(r.id);
       });
@@ -37844,6 +38386,12 @@ function syncAll(force){
       assignRows.map(function(r){ var c = Object.assign({}, r); delete c.work_blocks; return sortedKeys(c); })]);
     var changedFast = sigFast!==syncState.sig;
     syncState.sig = sigFast;
+    if(needFull){
+      var sigWork = JSON.stringify(assignRows.map(function(r){ return r.id+":"+JSON.stringify(r.work_blocks||null); }).sort());
+      if(sigWork!==syncState.sigWork || Object.keys(syncState.pendingWork).length) changedFast = true;
+      syncState.pendingWork = {};   // a full load brought every lesson's work with it
+      syncState.sigWork = sigWork;
+    }
     var changedSlow = false;
     if(slow){
       syncState.lastSlow = Date.now();
@@ -37859,6 +38407,7 @@ function syncAll(force){
       state.assignments = {};
       assignRows.forEach(function(r){ state.assignments[r.id] = fromRow("assignments", r); });
       SG.overlay();   // copies saved on this device but not yet sent go back on top of what the server returned
+      nbOverlay();
     }
     if(changedSlow){
       state.leaderPinHash = settingsRow ? settingsRow.leader_pin_hash || null : null;
@@ -37871,6 +38420,27 @@ function syncAll(force){
       state.reflections = reflectionRows.map(function(r){ return Object.assign({ id: r.id }, fromRow("reflections", r)); });
     }
     KIDS.forEach(function(k){ if(state.kids[k.id]) stampAttendance(k.id); });
+    /* Asked for on every sync until it arrives, so a dropped connection cannot leave a lesson without its work. */
+    needWork = Object.keys(syncState.pendingWork);
+    if(needWork.length){
+      var asked = {};
+      needWork.forEach(function(id){ asked[id] = syncState.pendingWork[id]; });
+      sb.from("al_assignments").select("id,work_blocks").in("id", needWork).then(function(res){
+        if(res.error || !res.data) return;
+        var got = [];
+        res.data.forEach(function(r){
+          if(syncState.pendingWork[r.id]!==asked[r.id]) return;   // an older answer: a newer request, or a full load, replaced it
+          delete syncState.pendingWork[r.id];
+          if(state.assignments[r.id]){ state.assignments[r.id].workBlocks = r.work_blocks; got.push(r.id); }
+        });
+        if(!got.length) return;
+        SG.overlay(); nbOverlay();
+        var waited = got.indexOf(state.lessonDetailId)>=0 && els.view.querySelector(".work-wait");
+        if(waited || (!state.quiz && !state.miniGame && state.lessonDetailId==null && !isTypingInFormField() && !state.fileInputActive)) renderView();
+      });
+    }
+    /* A full load may have brought the work a waiting lesson page needs. */
+    if(state.lessonDetailId!=null && !syncState.pendingWork[state.lessonDetailId] && els.view.querySelector(".work-wait")) renderView();
     if(!changed) return;
     updateLibraryTabVisibility();
     if(!state.migrationsRan){ state.migrationsRan = true; runAutoMigrations(); noteDeviceBuild(); }   // plan again once the lessons the migrations just added have landed
@@ -37895,24 +38465,20 @@ function syncAll(force){
         if(got && !state.quiz && !state.miniGame && state.lessonDetailId==null && !isTypingInFormField() && !state.fileInputActive) renderView();
       });
     }
-    if(needWork.length){
-      sb.from("al_assignments").select("id,work_blocks").in("id", needWork).then(function(res){
-        if(res.error || !res.data) return;
-        res.data.forEach(function(r){ if(state.assignments[r.id]) state.assignments[r.id].workBlocks = r.work_blocks; });
-        if(!state.quiz && !state.miniGame && state.lessonDetailId==null && !isTypingInFormField() && !state.fileInputActive) renderView();
-      });
-    }
   }).catch(function(){
     if(!needFull) syncState.lightCols = null;
   }).then(function(){
     syncState.running = false;
+    nbFlushAll();   // notebook work left unsent by a reload or a lost connection goes now
+    var open = state.lessonDetailId;
+    if(open && own(nbHooks, open) && !nbBusy[open]) nbLater(open, 0);   // a note, an approval or other typing reaches the open page
     if(syncState.again){ syncState.again = false; syncSoon(); }
   });
 }
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-27.3";
+var APP_BUILD = "2026-11-28.1";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
@@ -37932,7 +38498,7 @@ function hasUnsavedTyping(){
   return false;
 }
 function newBuildSafeNow(){
-  return SG.pending()===0 && state.lessonDetailId==null && !state.quiz && !state.miniGame && !state.fileInputActive && !isTypingInFormField() && !hasUnsavedTyping() && (Date.now()-lastTouchAt) > 300000;
+  return SG.pending()===0 && state.lessonDetailId==null && !state.quiz && !state.miniGame && !state.fileInputActive && !isTypingInFormField() && !hasUnsavedTyping() && !nbWaiting() && (Date.now()-lastTouchAt) > 300000;
 }
 function checkForNewBuild(){
   if(document.hidden && !newBuildSeen) return;

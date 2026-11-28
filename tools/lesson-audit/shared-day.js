@@ -52,12 +52,13 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   ok('rules (Anna): each subject has its own block (Math, ELA/Reading, Science/Social Studies, Faith)', A1['A Math practice game'] === 'sd_start' && A1['A Math NEW skill teach'] === 'sd_start' && A1['A Reading practice'] === 'sd_keep' && A1['A blank stage lesson'] === 'sd_keep' && A1['A Science help with grown-up'] === 'sd_finish' && A1['A Social Studies review'] === 'sd_finish' && A1['A Faith story'] === 'sd_faith', JSON.stringify(A1));
   ok('rules (Ryan): projects go in the 11:30 Lab block; a live lesson or install help goes to the 2:30 block instead', R1['R Project step'] === 'sd_indep' && R1['R Live session'] === 'sd_reset' && R1['R Install lab'] === 'sd_reset' && R1['R Faith lesson'] === 'sd_faith' && R1['R Science discuss'] === 'sd_finish', JSON.stringify(R1));
   ok('rules (Anna): an install-help project is not placed in Mom\'s work hour', A1['An install help lesson'] === 'sd_reset', A1['An install help lesson']);
-  const mission = await evalp(() => { const f = window.__fa.sd, mk = (block, subject) => ({ id: 'm-' + block, kidId: 'kid2', date: '2026-11-12', block, subject, title: block, passage: 'Ask a grown-up to help.' });
+  const mission = await evalp(() => { const f = window.__fa.sd, mk = (block, subject) => ({ id: 'm-' + block, kidId: 'kid2', date: '2026-11-12', block, subject, title: block, passage: 'Ask a grown-up to help.', skillId: 'ryan-mission-t' });
     const where = list => { const A = f.sdAssign('kid2', list), w = {}; Object.keys(A.by).forEach(k => A.by[k].forEach(a => { w[a.block] = k; })); return w; };
     const week = ['briefing', 'math', 'manual', 'lab', 'research', 'faith', 'workshop'].map(b => mk(b, 'Independent'));
     const fri = ['briefing', 'math', 'manual', 'game', 'workshop', 'faith', 'tour'].map(b => mk(b, 'Independent'));
     return { week: where(week), fri: where(fri), exhibit: where([mk('exhibit'), mk('tour')]) }; });
   ok('rules: mission rows land in their own blocks (Mon-Thu and Museum Friday)', JSON.stringify(mission.week) === JSON.stringify({ briefing: 'sd_launch', math: 'sd_start', manual: 'sd_keep', lab: 'sd_indep', research: 'sd_finish', faith: 'sd_faith', workshop: 'sd_reset' }) && mission.fri.game === 'sd_indep' && mission.fri.workshop === 'sd_finish' && mission.fri.tour === 'sd_reset' && mission.exhibit.exhibit === 'sd_finish', JSON.stringify(mission));
+  ok('rules: an ordinary lesson that merely names the project block still moves out of the work hour when it needs a grown-up', await evalp(() => { const A = window.__fa.sd.sdAssign('kid2', [{ id: 'o1', kidId: 'kid2', date: '2026-11-12', block: 'project', subject: 'Independent', title: 'x', stage: 'teach', passage: '**Bold** words.' }]); return A.by.sd_reset.length === 1 && !A.by.sd_indep.length; }));
   ok('rules: a lesson with grown-up wording is named by sdNeedsGrownUp, and "show a grown-up your photo" alone is not a signal', await evalp(() => { const f = window.__fa.sd; return f.sdNeedsGrownUp({ stage: 'practice', subject: 'Math', passage: 'Your Turn — 1. Do it. 2. Show a grown-up your photo.' }).length === 0 && f.sdNeedsGrownUp({ stage: 'practice', subject: 'Math', passage: 'Ask a grown-up to help.' }).length === 1; }));
   ok('rules: a lesson only moves between blocks of TODAY (no lesson in two blocks, order stable on a second run)', await evalp(() => { const f = window.__fa.sd; const mkList = kid => Object.keys(state.assignments).map(i => Object.assign({ id: i }, state.assignments[i])).filter(a => a.kidId === kid && a.date === '2026-11-12'); const a = JSON.stringify(f.sdAssign('kid1', mkList('kid1')).by), b = JSON.stringify(f.sdAssign('kid1', mkList('kid1')).by); return a === b; }));
   const asg2 = await evalp(() => { const f = window.__fa.sd, kid = 'kid1', iso = '2026-11-12'; const list = Object.keys(state.assignments).map(i => Object.assign({ id: i }, state.assignments[i])).filter(a => a.kidId === kid && a.date === iso); const before = JSON.stringify(list.map(a => a.date)); f.sdAssign(kid, list); return before === JSON.stringify(list.map(a => a.date)); });
@@ -120,9 +121,19 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   ok('afternoon break 1:45: no work', /No work right now/.test(tR));
   await at('09:50'); tR = await show('kid2');
   ok('Machine Math block: its name, no "Learn with a grown-up" label', !/Learn with a grown-up/i.test(tR) && /Machine Math/.test(tR));
-  await at('11:40', '2026-11-13'); 
-  const fri = await evalp(() => { const f = window.__fa.sd, st = f.planNow('kid2', new Date()); return { bar: f.sdBarEl('kid2', st).innerText, anna: f.sdBarEl('kid1', f.planNow('kid1', new Date())).innerText }; });
-  ok('Friday: Ryan sees Night Guard game then the exhibit; Anna keeps her own names', /Night Guard game/.test(fri.bar) && /Project/.test(fri.anna) && !/Night Guard/.test(fri.anna), JSON.stringify(fri));
+  await at('11:40', '2026-11-13');
+  const plainFri = await evalp(() => window.__fa.sd.sdBarEl('kid2', window.__fa.sd.planNow('kid2', new Date())).innerText);
+  ok('an ordinary Friday keeps the normal names', /The Lab/.test(plainFri) && !/Night Guard/.test(plainFri), plainFri);
+  store.al_assignments.push({ id: 'museumRow', household_id: HID, kid_id: 'kid2', block: 'game', subject: 'Independent', title: 'Museum game', date: '2026-11-13', xp: 10, done: false, passage: '**Play.**', created_at: '2026-11-01T00:00:00Z' });
+  store.al_assignments.push({ id: 'museumRow2', household_id: HID, kid_id: 'kid2', block: 'exhibit', subject: 'Independent', title: 'Museum exhibit', date: '2026-11-13', xp: 10, done: false, passage: '**Set up.**', created_at: '2026-11-01T00:00:00Z' });
+  await sync();
+  const fri = await evalp(() => { const f = window.__fa.sd, st = f.planNow('kid2', new Date()); return { bar: f.sdBarEl('kid2', st).innerText, anna: f.sdBarEl('kid1', f.planNow('kid1', new Date())).innerText, after: f.sdBarEl('kid2', Object.assign({}, st, { item: { key: 'sd_finish' } })).innerText }; });
+  ok('Friday: Ryan sees Night Guard game then the exhibit; Anna keeps her own names', /Night Guard game/.test(fri.bar) && /set up your exhibit/.test(fri.after) && /Project/.test(fri.anna) && !/Night Guard/.test(fri.anna), JSON.stringify(fri));
+  await at('14:40', '2026-11-13');
+  const noTour = await evalp(() => window.__fa.sd.sdBarEl('kid2', window.__fa.sd.planNow('kid2', new Date())).innerText);
+  ok('Friday with no tour row: 2:30 is not called a tour', !/Museum Night tour/.test(noTour) && /Workshop/.test(noTour), noTour);
+  await at('11:40', '2026-11-13');
+  store.al_assignments.splice(store.al_assignments.findIndex(r => r.id === 'museumRow'), 1); store.al_assignments.splice(store.al_assignments.findIndex(r => r.id === 'museumRow2'), 1); await sync();
   await at('11:40');
 
   /* ---------- 4. 3:05 rules ---------- */
@@ -167,10 +178,10 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
     jr(RYAN, 'Wash your clothes', 'morning', '9:50 am (movement break)', [1]), jr(RYAN, 'Living room reset (sweep or vacuum)', 'after_school', '12:30-1:25 pm (Home Quest time)', [1, 2, 3, 4, 5]),
     jr(RYAN, 'Take out the trash', 'evening', 'Before 7:00 pm', ALLD), jr(RYAN, 'Old label chore', 'morning', '7:45 am', ALLD)];
   const choreSetup = async () => { await evalp(() => { try { localStorage.removeItem('al_sd_chores_v1'); } catch (e) { } const c = window.__fa.sd.sdChores; c.rows = null; c.iso = null; c.tried = 0; c.loading = false; window.__fa.sd.sdChoresLoad(); }); await sleep(900); };
-  await at('13:10'); await choreSetup();
+  await at('12:40'); await choreSetup();
   const ch = await evalp(() => { const f = window.__fa.sd; return { aThu: ['sd_launch', 'sd_gather', 'sd_lunch', 'sd_finish', 'sd_reset'].map(k => f.sdChoresFor('kid1', k, 4)), aTue: ['sd_launch', 'sd_gather', 'sd_lunch'].map(k => f.sdChoresFor('kid1', k, 2)), r: ['sd_launch', 'sd_gather', 'sd_finish'].map(k => f.sdChoresFor('kid2', k, 1)) }; });
-  ok('chores: Anna Thursday has bed + pets (Thu is a pet day), tidy room at 12:30, pick-up at 1:40, no laundry, no evening chores', JSON.stringify(ch.aThu) === JSON.stringify([['Make my bed', 'Feed the pets'], [], [], ['Tidy my room (10 minutes)'], ['Go around the living room and pick up YOUR thing']]), JSON.stringify(ch.aThu));
-  ok('chores: Anna Tuesday has laundry at 9:50 and the dryer at lunch; Ryan Monday has laundry', JSON.stringify(ch.aTue[1]) === '["Wash your clothes"]' && JSON.stringify(ch.aTue[2]) === '["Switch your clothes to the dryer"]' && JSON.stringify(ch.r[1]) === '["Wash your clothes"]', JSON.stringify(ch));
+  ok('chores: Anna Thursday has bed + pets (Thu is a pet day), tidy room at 12:30, pick-up at 1:40, no laundry, no evening chores', JSON.stringify(ch.aThu) === JSON.stringify([['Make my bed', 'Feed the pets'], [], ['Tidy my room (10 minutes)'], [], ['Go around the living room and pick up YOUR thing']]), JSON.stringify(ch.aThu));
+  ok('chores: Anna Tuesday has laundry at 9:50 and the dryer at lunch; Ryan Monday has laundry', JSON.stringify(ch.aTue[1]) === '["Wash your clothes"]' && JSON.stringify(ch.aTue[2]) === '["Switch your clothes to the dryer","Tidy my room (10 minutes)"]' && JSON.stringify(ch.r[1]) === '["Wash your clothes"]', JSON.stringify(ch));
   ok('chores: an unknown/old time label falls back to its slot (morning -> Launch); weekend and evening rows never show in the day', ch.r[0].indexOf('Old label chore') >= 0 && ch.aThu[0].indexOf('Saturday Reset') < 0 && !ch.aThu.some(l => l.indexOf('Set the table') >= 0));
   tA = await show('kid1');
   ok('chores card at 12:40: the checklist is tap-to-check buttons, and there is NO Open Home Quest link any more', /Tidy my room/.test(tA) && await evalp(() => { const rows = [...document.querySelectorAll('.sd-chores button.sd-chore-row')]; return rows.length === 1 && /Tidy my room/.test(rows[0].innerText) && rows[0].dataset.status === 'open' && !document.querySelector('.sd-chores a') && !/Open Home Quest|check these off in Home Quest/i.test(document.querySelector('.sd-chores').innerText); }));
@@ -178,7 +189,7 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   ok('chores: no chore card in the project hour', !(await evalp(() => !!document.querySelector('.sd-chores'))));
   ok('chores: just looking at them writes nothing to home_jobs or home_job_logs', !net.log.some(w => /^home_job/.test(w.table)), JSON.stringify(net.log.filter(w => /^home_job/.test(w.table))));
   /* ---- tap to check (11 Nov 2026): the same one row Home Quest writes ---- */
-  await at('13:10'); await choreSetup(); tA = await show('kid1');
+  await at('12:40'); await choreSetup(); tA = await show('kid1');
   const todayIso = await evalp(() => window.__fa.todayISO());
   const tapTidy = async () => { await evalp(() => { document.querySelector('.sd-chores button.sd-chore-row').click(); }); await sleep(1200); };
   const tidyStatus = () => evalp(() => { const b = document.querySelector('.sd-chores button.sd-chore-row'); return b ? b.dataset.status + '|' + b.innerText.replace(/\s+/g, ' ') : 'none'; });
