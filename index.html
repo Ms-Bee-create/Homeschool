@@ -8433,7 +8433,7 @@ function mdSpeakable(text){
   }).join("\n");
 }
 /* Returns {html, prompts:[{key, blanks}]}. readOnly (Leader context) draws the boxes as blank lines. */
-function missionRender(text, readOnly){
+function missionRender(text, readOnly, pic){   // pic: this lesson's drawn See It Done picture, if any
   var seen = Object.create(null), prompts = [];
   var boxCss = "font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:2px solid var(--gold);background:var(--card);color:var(--text);box-sizing:border-box";
   function notebook(raw){
@@ -8482,7 +8482,10 @@ function missionRender(text, readOnly){
       if((m = l.match(NB_LINE))) out += notebook(m[1]);
       else if(/^\s*-{3,}\s*$/.test(l)) out += '<hr style="border:0;border-top:1px solid var(--border);margin:10px 0">';
       else if((m = l.match(/^\s*(-|\d+\.)\s+(.*)$/))) out += '<div style="display:flex;gap:8px;margin:0 0 5px 4px"><span style="flex:none;font-weight:700">'+(m[1]==="-" ? "•" : escapeHtml(m[1]))+'</span><span>'+mdInline(m[2])+'</span></div>';
-      else out += '<div style="margin:0 0 6px">'+mdInline(l)+'</div>';
+      else {
+        out += '<div style="margin:0 0 6px">'+mdInline(l)+'</div>';
+        if(pic && /^\*\*See it done/i.test(l)){ out += lessonPictureHtml(pic); pic = null; }   // under the See it done line, once
+      }
       i++;
     }
     return out;
@@ -9074,7 +9077,7 @@ function renderLessonDetail(){
   var mission = isMissionLesson(a) && !!a.passage;
   var passageHtml = mission
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
-        '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage).html+'</div>'
+        '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage, false, lessonPictureFor(a, "See It Done")).html+'</div>'
     : a.passage
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
         '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+
@@ -30169,7 +30172,12 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Draw a Land of Hills and Water \u26f0\ufe0f", "step": "See It Done", "src": "pictures/land-and-water-shapes.webp", "w": 1086, "h": 1448, "alt": "See It Done: Shapes of Land and Water. 1: A mountain and a hill 2: Valley 3: Plain 4: An island 5: Peninsula"},
  {"kid": "kid1", "title": "Find the Spot on a Grid \ud83d\udccd", "step": "See It Done", "src": "pictures/bed-in-b2.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Grid Map. 1: Draw a grid. 2: A, B, C, D 3: 1, 2, 3 4: The bed is in B2."},
  {"kid": "kid1", "title": "Earth\u2019s Treasures: Which Can Come Back? \u267b\ufe0f", "step": "See It Done", "src": "pictures/sort-earth-resources.webp", "w": 1217, "h": 1292, "alt": "See It Done: Sort Earth\u2019s Resources. 1: Make two boxes. 2: The sun 3: A wind turbine 4: Coal"},
- {"kid": "kid1", "title": "City, Suburb, or Farm? Big Unit Check \ud83c\udfd9\ufe0f", "step": "See It Done", "src": "pictures/city-town-farm.webp", "w": 1134, "h": 1387, "alt": "See It Done: Three Places People Live. 1: Make three boxes. 2: Urban: a city 3: Suburban 4: Rural: a farm"}
+ {"kid": "kid1", "title": "City, Suburb, or Farm? Big Unit Check \ud83c\udfd9\ufe0f", "step": "See It Done", "src": "pictures/city-town-farm.webp", "w": 1134, "h": 1387, "alt": "See It Done: Three Places People Live. 1: Make three boxes. 2: Urban: a city 3: Suburban 4: Rural: a farm"},
+ {"kid": "kid2", "title": "Machine Math: Which server is busier?", "step": "See It Done", "src": "pictures/compare-big-numbers.webp", "w": 1199, "h": 1312, "alt": "See It Done: Which Is Bigger? 1: Both have five digits. 2: 4, 8 and 2 match. 3: Tens: 5 is more than 0. 4: 48,205 \u003c 48,250"},
+ {"kid": "kid2", "title": "Machine Math: Line up the servers", "step": "See It Done", "src": "pictures/order-server-counts.webp", "w": 1199, "h": 1312, "alt": "See It Done: Put Them in Order. 1: 12,050 has five digits. Biggest. 2: Check the tens: 0 or 4? 3: 8,904 is less than 8,940. 4: 8,904, 8,940, 12,050"},
+ {"kid": "kid2", "title": "Machine Math: About how many visitors?", "step": "See It Done", "src": "pictures/round-6483.webp", "w": 1199, "h": 1312, "alt": "See It Done: Round 6,483. 1: Find the hundreds digit: 4. 2: Look one digit right: 8. 3: 8 is 5 or more. Round up. 4: 6,483 rounds to 6,500."},
+ {"kid": "kid2", "title": "Machine Math: The visitor board", "step": "See It Done", "src": "pictures/round-three-ways.webp", "w": 1199, "h": 1312, "alt": "See It Done: Three Ways to Round. 1: Start with 372,854. 2: Nearest hundred: look at 5. 3: Nearest thousand: look at 8. 4: Nearest ten thousand: look at 2."},
+ {"kid": "kid2", "title": "Machine Math: Teach J.A.R.V.I.S.", "step": "See It Done", "src": "pictures/teach-compare.webp", "w": 1199, "h": 1312, "alt": "See It Done: Teach It. 1: Watch me compare. 2: The thousands match. 3: 3 hundreds beats 1 hundred. 4: So 7,310 is greater."}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -38526,7 +38534,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.7";
+var APP_BUILD = "2026-11-28.8";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
