@@ -30163,7 +30163,13 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Pretzel Shop: Makers and Buyers \ud83e\udd68", "step": "See It Done", "src": "pictures/pretzel-shop.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Pretzel Shop. 1: Producer 2: Consumer 3: $1 each 4: Income: $3"},
  {"kid": "kid1", "title": "Strawberry Farm Helpers \ud83c\udf53", "step": "See It Done", "src": "pictures/farm-resources.webp", "w": 1132, "h": 1390, "alt": "See It Done: Three Kinds of Resources. 1: Make three boxes. 2: Soil and water 3: A tractor 4: A berry picker"},
  {"kid": "kid1", "title": "Trading Day: Swap Without Money \ud83d\udd04", "step": "See It Done", "src": "pictures/barter-and-price.webp", "w": 1199, "h": 1312, "alt": "See It Done: Barter and Price. 1: An apple and a crayon 2: Swap them. Barter! 3: One fish, three people 4: High price"},
- {"kid": "kid1", "title": "Price Detective and Big Unit Check \ud83d\udd0d", "step": "See It Done", "src": "pictures/price-detective.webp", "w": 1086, "h": 1448, "alt": "See It Done: Find the Best Price. 1: Draw two stores. 2: Toy $5 3: Toy $4 4: Save $1!"}
+ {"kid": "kid1", "title": "Price Detective and Big Unit Check \ud83d\udd0d", "step": "See It Done", "src": "pictures/price-detective.webp", "w": 1086, "h": 1448, "alt": "See It Done: Find the Best Price. 1: Draw two stores. 2: Toy $5 3: Toy $4 4: Save $1!"},
+ {"kid": "kid1", "title": "Make a Map of Your Yard \ud83d\uddfa\ufe0f", "step": "See It Done", "src": "pictures/my-yard-map.webp", "w": 1086, "h": 1448, "alt": "See It Done: Make a Map. 1: My Yard 2: Draw the places. 3: Make a key. 4: N, E, S, W"},
+ {"kid": "kid1", "title": "Spin Around Our Earth \ud83c\udf0e", "step": "See It Done", "src": "pictures/earth-two-lines.webp", "w": 1024, "h": 1536, "alt": "See It Done: Earth\u2019s Two Pretend Lines. 1: Earth 2: Equator 3: Northern and Southern 4: Prime Meridian 5: W and E"},
+ {"kid": "kid1", "title": "Draw a Land of Hills and Water \u26f0\ufe0f", "step": "See It Done", "src": "pictures/land-and-water-shapes.webp", "w": 1086, "h": 1448, "alt": "See It Done: Shapes of Land and Water. 1: A mountain and a hill 2: Valley 3: Plain 4: An island 5: Peninsula"},
+ {"kid": "kid1", "title": "Find the Spot on a Grid \ud83d\udccd", "step": "See It Done", "src": "pictures/bed-in-b2.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Grid Map. 1: Draw a grid. 2: A, B, C, D 3: 1, 2, 3 4: The bed is in B2."},
+ {"kid": "kid1", "title": "Earth\u2019s Treasures: Which Can Come Back? \u267b\ufe0f", "step": "See It Done", "src": "pictures/sort-earth-resources.webp", "w": 1217, "h": 1292, "alt": "See It Done: Sort Earth\u2019s Resources. 1: Make two boxes. 2: The sun 3: A wind turbine 4: Coal"},
+ {"kid": "kid1", "title": "City, Suburb, or Farm? Big Unit Check \ud83c\udfd9\ufe0f", "step": "See It Done", "src": "pictures/city-town-farm.webp", "w": 1134, "h": 1387, "alt": "See It Done: Three Places People Live. 1: Make three boxes. 2: Urban: a city 3: Suburban 4: Rural: a farm"}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -38520,7 +38526,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.6";
+var APP_BUILD = "2026-11-28.7";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
