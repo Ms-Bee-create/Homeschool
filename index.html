@@ -8041,7 +8041,7 @@ function annaFriendly(text){
 }
 function annaSpoken(text){ return annaFriendly(text).replace(/\[\[(book|say|photo)\]\]/g, "").replace(/Quick Checks?/g, "Treat Time"); }
 /* FORGE-WIDGETS-START */
-/* "Try it" practice aids inside a lesson (build 2026-11-10.9): ten frame, arrays, analog clock, fractions, number line, long division.
+/* "Try it" practice aids inside a lesson (build 2026-11-10.9): ten frame, arrays, analog clock, fractions, number line, long division, and a drag-the-blocks floor.
    Plain DOM and SVG made here (rule 25), no libraries, no network, no storage, no timers, no random. A widget only SHOWS and EXPLAINS what the kid
    taps: it never grades, never scores, never says "wrong", never blocks anything (rules 5, 10, 11), and it never touches the lesson's done / XP / saving.
    Words and a picture always appear together, with a "Read it to me" button. Use: ForgeWidgets.mount(el, type, cfg, {speak}).destroy() */
@@ -8199,6 +8199,24 @@ var ForgeWidgets = (function(){
       ds.split("").map(function(ch, i){ return '<text x="'+cx(i)+'" y="64" class="p">'+ch+'</text>'; }).join("")+parts.join("")+'</svg>';
   }
 
+  /* Diamond floor: 12 blocks on a 12 by 12 floor. cells[i] is true where a block sits. */
+  var FLOOR_BLOCKS = 12, FLOOR_SIDE = 12;
+  function floorShape(cells){
+    var i, n = 0, r0 = FLOOR_SIDE, r1 = -1, c0 = FLOOR_SIDE, c1 = -1;
+    for(i = 0; i < cells.length; i++){ if(!cells[i]) continue; var r = Math.floor(i/FLOOR_SIDE), c = i%FLOOR_SIDE; n++; r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+    var rows = n ? r1-r0+1 : 0, cols = n ? c1-c0+1 : 0;
+    return {placed:n, left:FLOOR_BLOCKS-n, rows:rows, cols:cols, full:n > 0 && rows*cols === n};
+  }
+  function floorSay(cells){
+    var s = floorShape(cells);
+    if(!s.placed) return "All 12 are in our pile. How many rows shall we try first?";
+    if(s.full && !s.left) return "That one works! Shall we write this in our notes?";
+    if(s.full) return "I see "+plural(s.rows,"row","rows")+" of "+s.cols+". Our pile still has "+s.left+". Can we use every block?";
+    if(!s.left) return "We used every block, but I see gaps or uneven rows. Can you spot them?";
+    return "Our pile still has "+s.left+". Keep building, and I will watch.";
+  }
+  var GEM = '<svg viewBox="0 0 30 30" role="img" aria-label="diamond block"><rect x="1" y="1" width="28" height="28" rx="3" fill="#5DCAA5" stroke="#085041" stroke-width="2"/><path d="M6 6h7v5H6z" fill="#E1F5EE"/><path d="M17 9h6v6h-6zM8 17h6v6H8z" fill="#9FE1CB"/><path d="M18 19h6v5h-6z" fill="#1D9E75"/></svg>';
+
   /* ---------- style (scoped to .fw, follows the page colors, light and dark) ---------- */
   var CSS = '.fw{color:var(--text,#1f2937);font:inherit;max-width:520px}.fw *{box-sizing:border-box}'+
     '.fw-svg{display:block;width:100%;height:auto;margin:6px 0}.fw-svg text{fill:currentColor}.fw-lab{font-size:12px}.fw-num{font:700 14px ui-monospace,Consolas,monospace}.fw-blue{fill:#2563eb!important}'+
@@ -8208,15 +8226,46 @@ var ForgeWidgets = (function(){
     '.fw-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.fw-lbl{font-size:14px;margin-right:2px}'+
     '.fw-btn{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--border,#d8dee6);background:var(--card,transparent);color:inherit;border-radius:10px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}'+
     '.fw-btn.on{background:#dbeafe;border-color:#2563eb;color:#1e3a8a}.fw-btn[disabled]{opacity:.45;cursor:default}'+
-    '.fw-in{min-height:44px;width:5.5em;padding:0 8px;font:inherit;color:inherit;background:transparent;border:1px solid var(--border,#d8dee6);border-radius:8px}';
+    '.fw-in{min-height:44px;width:5.5em;padding:0 8px;font:inherit;color:inherit;background:transparent;border:1px solid var(--border,#d8dee6);border-radius:8px}'+
+    '.fw-pile{display:flex;flex-wrap:wrap;gap:4px;min-height:64px;align-content:flex-start;margin:6px 0}.fw-gem{width:30px;height:30px;cursor:grab;touch-action:none;user-select:none}.fw-gem svg,.fw-cell svg,.fw-ghost svg{display:block;width:100%;height:100%;pointer-events:none}'+
+    '.fw-floor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;max-width:394px;user-select:none}.fw-cell{aspect-ratio:1/1;width:100%;min-width:0;padding:0;margin:0;border:1px dashed var(--text-dim,#8a93a0);border-radius:3px;background:transparent;cursor:pointer}'+
+    '.fw-cell[data-fw-drag]{border:0;cursor:grab;touch-action:none}.fw-lifted{opacity:.3}.fw-ghost{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;z-index:9999}';
   function ensureStyle(doc){ if(doc.getElementById("fw-style")) return; var s = doc.createElement("style"); s.id = "fw-style"; s.textContent = CSS; (doc.head || doc.documentElement).appendChild(s); }
   function btn(label, act, v, extra, cls){ return '<button type="button" class="fw-btn'+(cls ? " "+cls : "")+'" data-fw="'+act+'"'+(v != null ? ' data-v="'+v+'"' : "")+(extra || "")+'>'+label+'</button>'; }
   function stepper(label, val, act, lessAria, moreAria, lo, hi){
     return '<div class="fw-row"><span class="fw-lbl">'+label+': <b>'+val+'</b></span>'+btn("−", act+"-", null, ' aria-label="'+lessAria+'"'+(val <= lo ? " disabled" : ""))+btn("+", act+"+", null, ' aria-label="'+moreAria+'"'+(val >= hi ? " disabled" : ""))+'</div>';
   }
 
-  /* ---------- the six widgets: init / html / say / act (act returns false to skip the redraw) ---------- */
+  /* ---------- the widgets: init / html / say / act (act returns false to skip the redraw); drop is for dragging ---------- */
   var WIDGETS = {
+    floor: {
+      init: function(){ var c = [], i; for(i = 0; i < FLOOR_SIDE*FLOOR_SIDE; i++) c.push(false); return {cells:c}; },
+      html: function(st){
+        var s = floorShape(st.cells), pile = "", grid = "", i;
+        for(i = 0; i < s.left; i++) pile += '<span class="fw-gem" data-fw-drag="pile">'+GEM+'</span>';
+        for(i = 0; i < st.cells.length; i++){
+          var on = st.cells[i];
+          grid += '<button type="button" class="fw-cell" data-fw="spot" data-v="'+i+'" data-spot="'+i+'"'+(on ? ' data-fw-drag="'+i+'"' : "")+' aria-pressed="'+on+'" aria-label="Row '+(Math.floor(i/FLOOR_SIDE)+1)+', spot '+(i%FLOOR_SIDE+1)+', '+(on ? "has a block" : "empty")+'">'+(on ? GEM : "")+'</button>';
+        }
+        return '<div class="fw-row"><span class="fw-lbl">Our pile: <b>'+s.left+'</b></span></div><div class="fw-pile">'+pile+'</div><div class="fw-floor">'+grid+'</div><div class="fw-row">'+btn("Clear the floor", "clear")+'</div>';
+      },
+      say: function(st){ return floorSay(st.cells); },
+      act: function(st, act, ds){
+        if(act === "clear"){ st.cells = this.init().cells; return; }
+        if(act !== "spot") return false;
+        var i = clamp(ds.v, 0, st.cells.length-1);
+        if(!st.cells[i] && !floorShape(st.cells).left) return false;
+        st.cells[i] = !st.cells[i];
+      },
+      /* from: "pile" or a spot number. to: a spot number, or null when dropped off the floor. */
+      drop: function(st, from, to){
+        var f = from === "pile" ? null : Number(from);
+        if(to === null){ if(f === null) return false; st.cells[f] = false; return; }
+        if(st.cells[to]) return false;
+        if(f === null){ if(!floorShape(st.cells).left) return false; } else st.cells[f] = false;
+        st.cells[to] = true;
+      }
+    },
     tenframe: {
       init: function(){ return {a:8, b:5, cells:tenSetup(8, 5)}; },
       html: function(st){ return stepper("First number", st.a, "a", "Make the first number smaller", "Make the first number bigger", 1, 9)+stepper("Second number", st.b, "b", "Make the second number smaller", "Make the second number bigger", 1, 10)+framesSvg(st.cells)+
@@ -8316,10 +8365,11 @@ var ForgeWidgets = (function(){
     var W = WIDGETS[type]; if(!W) throw new Error("unknown widget type: "+type);
     opts = opts || {}; cfg = JSON.parse(JSON.stringify(cfg || {}));
     ensureStyle(el.ownerDocument);
-    var st = W.init(cfg), dead = false;
+    var st = opts.state ? JSON.parse(JSON.stringify(opts.state)) : W.init(cfg), dead = false, drag = null, swallow = false, doc = el.ownerDocument;
     function render(focus){
       if(dead) return;
       el.innerHTML = '<div class="fw" data-fw-type="'+type+'">'+W.html(st, cfg)+'<p class="fw-say" role="status" aria-live="polite">'+esc(W.say(st, cfg))+'</p><div class="fw-row">'+btn("🔊 Read it to me", "speak")+'</div></div>';
+      if(opts.onChange) opts.onChange(JSON.parse(JSON.stringify(st)));
       if(focus){ var ns = el.querySelectorAll("[data-fw]"), k; for(k = 0; k < ns.length; k++){ if(ns[k].getAttribute("data-fw") === focus[0] && (ns[k].getAttribute("data-v") || "") === focus[1] && !ns[k].disabled){ ns[k].focus(); break; } } }
     }
     function go(act, ds){
@@ -8327,14 +8377,59 @@ var ForgeWidgets = (function(){
       var r; try{ r = W.act(st, act, ds, cfg); }catch(e){ return; }
       if(r !== false) render([act, ds.v == null ? "" : String(ds.v)]);
     }
-    function onClick(e){ var t = e.target && e.target.closest ? e.target.closest("[data-fw]") : null; if(!t || !el.contains(t) || t.disabled) return; go(t.getAttribute("data-fw"), {v:t.getAttribute("data-v")}); }
+    /* Dragging (mouse, finger or pen). Only for widgets with drop(); a tap or the keyboard still works through click. */
+    function endDrag(){
+      var d = drag; drag = null; if(!d) return null;
+      doc.removeEventListener("pointermove", onMove); doc.removeEventListener("pointerup", onUp); doc.removeEventListener("pointercancel", onCancel);
+      if(d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+      d.src.classList.remove("fw-lifted");
+      return d;
+    }
+    function onCancel(e){ if(drag && e.pointerId === drag.id) endDrag(); }
+    /* A finger hides what is under it, so a touch drag carries the block above the finger and drops it where the block is. */
+    function aim(e){ return {x:e.clientX, y:e.clientY - (e.pointerType === "touch" ? 36 : 0)}; }
+    /* Anywhere on the floor counts, the thin lines between squares too. Off the floor is null. */
+    function spotAt(p){
+      var floor = el.querySelector(".fw-floor"); if(!floor) return null;
+      var b = floor.getBoundingClientRect();
+      if(p.x < b.left || p.x > b.right || p.y < b.top || p.y > b.bottom) return null;
+      var col = clamp((p.x-b.left)/((b.width+2)/FLOOR_SIDE), 0, FLOOR_SIDE-1), row = clamp((p.y-b.top)/((b.height+2)/FLOOR_SIDE), 0, FLOOR_SIDE-1);
+      return row*FLOOR_SIDE+col;
+    }
+    function onDown(e){
+      swallow = false;
+      var t = e.target && e.target.closest ? e.target.closest("[data-fw-drag]") : null;
+      if(!t || !el.contains(t) || drag || e.button > 0) return;
+      drag = {from:t.getAttribute("data-fw-drag"), x:e.clientX, y:e.clientY, id:e.pointerId, ghost:null, src:t};
+      doc.addEventListener("pointermove", onMove); doc.addEventListener("pointerup", onUp); doc.addEventListener("pointercancel", onCancel);
+    }
+    function onMove(e){
+      if(!drag || e.pointerId !== drag.id) return;
+      if(e.pointerType === "mouse" && e.buttons === 0){ endDrag(); return; }   // the button came up somewhere we never heard it
+      if(!drag.ghost){
+        if(Math.abs(e.clientX-drag.x) < 6 && Math.abs(e.clientY-drag.y) < 6) return;
+        drag.ghost = doc.createElement("div"); drag.ghost.className = "fw-ghost"; drag.ghost.innerHTML = drag.src.innerHTML; doc.body.appendChild(drag.ghost); drag.src.classList.add("fw-lifted");
+      }
+      e.preventDefault();
+      var p = aim(e);
+      drag.ghost.style.left = p.x+"px"; drag.ghost.style.top = p.y+"px";
+    }
+    function onUp(e){
+      if(!drag || e.pointerId !== drag.id) return;
+      var d = endDrag(); if(!d.ghost) return;   // not moved: the click handles it
+      if(!el.isConnected) return;   // the page was redrawn under the drag: leave the blocks as they were
+      swallow = true;
+      if(W.drop(st, d.from, spotAt(aim(e))) !== false) render();
+    }
+    function onClick(e){ if(swallow && e.detail !== 0){ swallow = false; return; } var t = e.target && e.target.closest ? e.target.closest("[data-fw]") : null; if(!t || !el.contains(t) || t.disabled) return; go(t.getAttribute("data-fw"), {v:t.getAttribute("data-v")}); }
     function onKey(e){ var t = e.target; if(!t || !t.getAttribute || t.tagName === "BUTTON" || !t.getAttribute("data-fw")) return; if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(t.getAttribute("data-fw"), {v:t.getAttribute("data-v")}); } }
     function onChange(e){ var t = e.target; if(t && t.getAttribute && t.getAttribute("data-fw-input")) go("input", {v:t.value}); }
     el.addEventListener("click", onClick); el.addEventListener("keydown", onKey); el.addEventListener("change", onChange);
+    if(W.drop) el.addEventListener("pointerdown", onDown);
     render();
-    return {getState: function(){ return JSON.parse(JSON.stringify(st)); }, destroy: function(){ dead = true; el.removeEventListener("click", onClick); el.removeEventListener("keydown", onKey); el.removeEventListener("change", onChange); el.innerHTML = ""; }};
+    return {getState: function(){ return JSON.parse(JSON.stringify(st)); }, destroy: function(){ dead = true; endDrag(); el.removeEventListener("pointerdown", onDown); el.removeEventListener("click", onClick); el.removeEventListener("keydown", onKey); el.removeEventListener("change", onChange); el.innerHTML = ""; }};
   }
-  return {mount:mount, types:Object.keys(WIDGETS), logic:{ld:ld, tenSetup:tenSetup, tenMakeTen:tenMakeTen, tenCounts:tenCounts, tenSay:tenSay, arraySay:arraySay, clockSay:clockSay, fracSay:fracSay, lineSay:lineSay}};
+  return {mount:mount, types:Object.keys(WIDGETS), logic:{ld:ld, tenSetup:tenSetup, tenMakeTen:tenMakeTen, tenCounts:tenCounts, tenSay:tenSay, arraySay:arraySay, clockSay:clockSay, fracSay:fracSay, lineSay:lineSay, floorShape:floorShape, floorSay:floorSay}};
 })();
 
 /* Which lessons get which "Try it" aid (exact titles; the lookup also needs the right kid). Nothing about a lesson is changed. */
@@ -8345,8 +8440,11 @@ var WIDGET_FOR = [
  {kid:"kid1", type:"fractions", label:"Fractions", titles:["Fold It Fair: Halves, Thirds and Fourths", "One Half, One Third, One Fourth", "Count the Parts: Halves, Thirds and Fourths"]},
  {kid:"kid1", type:"numberline", label:"Number line", cfg:{max:20}, titles:["Hop Along the Number Line: Count On to Add", "Hop Backward: Count Back to Subtract"]},
  {kid:"kid1", type:"numberline", label:"Number line", cfg:{max:100}, titles:["Big Hop, Little Hop: Add Tens First", "Hop Back in Tens, Then Ones"]},
- {kid:"kid2", type:"longdivision", label:"Long division", cfg:{n:584, d:4}, titles:["Math Book, Unit 6: The Standard Algorithm (Long Division Steps)", "Math Book, Unit 6: Remainders, Area Models, and Partial Quotients", "Math Book, Unit 6: What Do I Do With the Remainder? (Interpreting Remainders)"]}
+ {kid:"kid2", type:"longdivision", label:"Long division", cfg:{n:584, d:4}, titles:["Math Book, Unit 6: The Standard Algorithm (Long Division Steps)", "Math Book, Unit 6: Remainders, Area Models, and Partial Quotients", "Math Book, Unit 6: What Do I Do With the Remainder? (Interpreting Remainders)"]},
+ /* "under" puts the tool inside the lesson, in the section with that heading, above its first writing box. It is part of the lesson, so it is not folded away. */
+ {kid:"kid2", type:"floor", label:"Diamond floor", under:"Our diamond floor", titles:["Machine Math: Let's teach me to build floors"]}
 ];
+var WIDGET_MEMORY = {};   // in memory only: an in-lesson tool keeps its blocks when the page redraws
 function widgetSpecFor(a){
   if(!a || !a.title) return null;
   var t = String(a.title).replace(/\s+/g, " ").trim();
@@ -8359,6 +8457,12 @@ function widgetsOn(kidId){ var o = familyGoal().widgetsOff; return !(o && o[kidI
 function widgetPanelFor(a){
   try{
     var w = widgetSpecFor(a); if(!w || !widgetsOn(a.kidId)) return null;
+    if(w.under){
+      var box = document.createElement("div"); box.className = "fw-inline"; box.style.cssText = "margin:8px 0 14px";
+      var memo = (a.id || "")+"|"+w.type;
+      ForgeWidgets.mount(box, w.type, w.cfg || {}, {speak:speak, state:WIDGET_MEMORY[memo], onChange:function(s){ WIDGET_MEMORY[memo] = s; }});
+      return box;
+    }
     var det = document.createElement("details"); det.className = "fw-panel";
     det.style.cssText = "margin-bottom:14px;padding:4px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)";
     var sum = document.createElement("summary");
@@ -8373,6 +8477,18 @@ function widgetPanelFor(a){
     det.addEventListener("toggle", function(){ setDetailsOpen(key, det.open); if(det.open) open(); });
     return det;
   }catch(e){ return null; }
+}
+/* Puts the tool where it belongs. A lesson without the expected heading still gets it, below the lesson. */
+function widgetPlace(card, node, a){
+  var w = widgetSpecFor(a), head = null;
+  if(w && w.under){
+    var lines = card.querySelectorAll(".mission-text > div"), i;
+    for(i = 0; i < lines.length; i++){ if(lines[i].textContent.trim() === w.under){ head = lines[i]; break; } }
+  }
+  if(!head){ card.appendChild(node); return; }
+  var next = head.nextElementSibling;
+  while(next && !next.classList.contains("nb")) next = next.nextElementSibling;
+  head.parentNode.insertBefore(node, next || head.nextElementSibling);
 }
 function widgetsLeaderCard(){
   var c = document.createElement("div"); c.className = "card"; c.style.marginBottom = "10px";
@@ -9522,7 +9638,7 @@ function renderLessonDetail(){
     card.appendChild(hDet);
   }
 
-  var widgetPanel = widgetPanelFor(a); if(widgetPanel) card.appendChild(widgetPanel);   /* optional Try-it practice aid (build .9): only for the lessons in WIDGET_FOR, writes nothing */
+  var widgetPanel = widgetPanelFor(a); if(widgetPanel) widgetPlace(card, widgetPanel, a);   /* Try-it aid (build .9) or an in-lesson tool: only for the lessons in WIDGET_FOR, writes nothing */
 
   if(Array.isArray(a.quiz) && a.quiz.length){
     var quizWrap = document.createElement("div");
@@ -38539,7 +38655,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.10";
+var APP_BUILD = "2026-11-29.1";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
