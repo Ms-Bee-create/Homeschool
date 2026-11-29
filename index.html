@@ -30157,7 +30157,13 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Jimmy Carter: A Leader Who Helps \ud83c\udfe1", "step": "See It Done", "src": "pictures/carter-timeline.webp", "w": 1218, "h": 1292, "alt": "See It Done: A Life Timeline. 1: A farm near Plains. 2: Governor of Georgia. 3: President. 4: He helped build homes."},
  {"kid": "kid1", "title": "Who Runs My Town? Make a Town Book \ud83c\udfd8\ufe0f", "step": "See It Done", "src": "pictures/town-rings.webp", "w": 1145, "h": 1374, "alt": "See It Done: Circles of Leaders. 1: Country: President 2: State: Governor 3: Town 4: Town: Mayor"},
  {"kid": "kid1", "title": "Stuffie Election Day \ud83d\uddf3\ufe0f", "step": "See It Done", "src": "pictures/stuffie-election.webp", "w": 1145, "h": 1374, "alt": "See It Done: Count the Votes. 1: Pizza or taco? 2: 3 votes for pizza 3: 2 votes for tacos 4: Pizza wins!"},
- {"kid": "kid1", "title": "Symbol Hunt and Big Unit Check \ud83e\udd85", "step": "See It Done", "src": "pictures/symbol-boxes.webp", "w": 1199, "h": 1312, "alt": "See It Done: Four Symbol Boxes. 1: Make four boxes. 2: Bald Eagle 3: Liberty Bell 4: E pluribus unum 5: Mount Rushmore"}
+ {"kid": "kid1", "title": "Symbol Hunt and Big Unit Check \ud83e\udd85", "step": "See It Done", "src": "pictures/symbol-boxes.webp", "w": 1199, "h": 1312, "alt": "See It Done: Four Symbol Boxes. 1: Make four boxes. 2: Bald Eagle 3: Liberty Bell 4: E pluribus unum 5: Mount Rushmore"},
+ {"kid": "kid1", "title": "Need It or Want It? \ud83d\uded2", "step": "See It Done", "src": "pictures/needs-wants-sort.webp", "w": 1199, "h": 1312, "alt": "See It Done: Sort Needs and Wants. 1: Draw one line. 2: Needs and Wants 3: A coat is a need. 4: A ball is a want."},
+ {"kid": "kid1", "title": "The Big Choice: What Do You Give Up? \u2696\ufe0f", "step": "See It Done", "src": "pictures/big-choice-scale.webp", "w": 1024, "h": 1536, "alt": "See It Done: Make a Choice. 1: Science center: $48 2: Board game: $35 3: One good thing each 4: I gave up the center."},
+ {"kid": "kid1", "title": "Pretzel Shop: Makers and Buyers \ud83e\udd68", "step": "See It Done", "src": "pictures/pretzel-shop.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Pretzel Shop. 1: Producer 2: Consumer 3: $1 each 4: Income: $3"},
+ {"kid": "kid1", "title": "Strawberry Farm Helpers \ud83c\udf53", "step": "See It Done", "src": "pictures/farm-resources.webp", "w": 1132, "h": 1390, "alt": "See It Done: Three Kinds of Resources. 1: Make three boxes. 2: Soil and water 3: A tractor 4: A berry picker"},
+ {"kid": "kid1", "title": "Trading Day: Swap Without Money \ud83d\udd04", "step": "See It Done", "src": "pictures/barter-and-price.webp", "w": 1199, "h": 1312, "alt": "See It Done: Barter and Price. 1: An apple and a crayon 2: Swap them. Barter! 3: One fish, three people 4: High price"},
+ {"kid": "kid1", "title": "Price Detective and Big Unit Check \ud83d\udd0d", "step": "See It Done", "src": "pictures/price-detective.webp", "w": 1086, "h": 1448, "alt": "See It Done: Find the Best Price. 1: Draw two stores. 2: Toy $5 3: Toy $4 4: Save $1!"}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -38514,7 +38520,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.5";
+var APP_BUILD = "2026-11-28.6";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
