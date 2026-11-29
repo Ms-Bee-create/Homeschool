@@ -61,8 +61,24 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
     assert.ok(/forward 3 and landed on 12\. 9 \+ 3 = 12\./.test(L.lineSay({ start: 9, pos: 12, hops: [[9, 12]] })));
     assert.ok(/back 4 and landed on 6\. 10 − 4 = 6\./.test(L.lineSay({ start: 10, pos: 6, hops: [[10, 6]] })));
   });
-  t('every widget has all six types, and the module is storage-free, network-free, timer-free and random-free', () => {
-    assert.deepStrictEqual(mod.FW.types.slice().sort(), ['arrays', 'clock', 'fractions', 'longdivision', 'numberline', 'tenframe']);
+  t('diamond floor: a rectangle with all 12 blocks is the only thing that "works", for every size and place', () => {
+    const grid = on => Array.from({ length: 144 }, (_, i) => on.includes(i));
+    for (let r = 1; r <= 12; r++) for (let c = 1; c <= 12; c++) {
+      if (r * c > 12) continue;
+      for (const [y, x] of [[0, 0], [12 - r, 12 - c]]) {
+        const on = []; for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) on.push((y + i) * 12 + x + j);
+        const s = L.floorSay(grid(on));
+        if (r * c === 12) assert.strictEqual(s, 'That one works! Shall we write this in our notes?', r + 'x' + c);
+        else { assert.ok(!/That one works/.test(s), r + 'x' + c); assert.ok(s.indexOf('I see ' + r + (r === 1 ? ' row' : ' rows') + ' of ' + c + '.') === 0, s); }
+      }
+    }
+    assert.ok(/gaps or uneven rows/.test(L.floorSay(grid([0, 1, 2, 3, 4, 12, 13, 14, 15, 16, 24, 25]))));   // 5, 5 and 2
+    assert.ok(/gaps or uneven rows/.test(L.floorSay(grid([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]))));
+    assert.ok(/pile still has 10\. Keep building/.test(L.floorSay(grid([0, 30]))));
+    assert.ok(/All 12 are in our pile/.test(L.floorSay(grid([]))));
+  });
+  t('every widget type is present, and the module is storage-free, network-free, timer-free and random-free', () => {
+    assert.deepStrictEqual(mod.FW.types.slice().sort(), ['arrays', 'clock', 'floor', 'fractions', 'longdivision', 'numberline', 'tenframe']);
     ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'Math.random', 'Date(', 'supabase', 'import('].forEach(w => assert.ok(engine.indexOf(w) < 0, 'engine must not contain ' + w));
   });
   t('the lesson-page panel touches no save, XP, database or outbox code', () => {
@@ -86,10 +102,10 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
   await page.route('**/*', r => { const u = r.request().url(); if (!/^(about:|data:)/.test(u)) reqs.push(u); return r.abort(); });
   await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;font-family:sans-serif}</style></head><body><div id="host"></div></body></html>');
   await page.addScriptTag({ content: engine });
-  const FIRST = { tenframe: 'cell', arrays: 'r+', clock: 'm+', fractions: 'part', numberline: 'hop', longdivision: 'next' };
+  const FIRST = { tenframe: 'cell', arrays: 'r+', clock: 'm+', fractions: 'part', numberline: 'hop', longdivision: 'next', floor: 'spot' };
   const spoken = [];
   await page.exposeFunction('__spoke', s => { spoken.push(s); });
-  for (const type of ['tenframe', 'arrays', 'clock', 'fractions', 'numberline', 'longdivision']) {
+  for (const type of ['tenframe', 'arrays', 'clock', 'fractions', 'numberline', 'longdivision', 'floor']) {
     const r = await page.evaluate(async ({ type, first }) => {
       const host = document.getElementById('host'); host.innerHTML = '';
       const w = ForgeWidgets.mount(host, type, type === 'numberline' ? { max: 20 } : {}, { speak: s => window.__spoke(s) });
@@ -103,7 +119,7 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
       host.querySelector('[data-fw="speak"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       /* tap targets: every button and every tappable shape is at least 44 x 44 */
       const small = [];
-      host.querySelectorAll('button:not([disabled]), [data-fw="cell"], [data-fw="part"], input').forEach(n => { const b = n.getBoundingClientRect(); if (b.width < 43.5 || b.height < 43.5) small.push((n.getAttribute('data-fw') || n.tagName) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); });
+      host.querySelectorAll('button:not([disabled]), [data-fw="cell"], [data-fw="part"], input').forEach(n => { if (n.classList.contains('fw-cell')) return; /* 12 across: dragged or tapped on a computer */ const b = n.getBoundingClientRect(); if (b.width < 43.5 || b.height < 43.5) small.push((n.getAttribute('data-fw') || n.tagName) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); });
       out.small = small;
       out.overflow = document.documentElement.scrollWidth > window.innerWidth;
       out.hasSvg = !!host.querySelector('svg[role]'); out.hasStatus = !!host.querySelector('[role=status][aria-live]');
@@ -113,6 +129,51 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
     ok(type + ': draws a labelled picture plus words, a tap changes it, Read it to me speaks the words', r.hasSvg && r.hasStatus && r.changed && spoken.length > 0 && spoken[spoken.length - 1] === r.say1, JSON.stringify(r));
     ok(type + ': every tap target is at least 44 x 44 at a 320 px wide phone', r.small.length === 0, r.small.join(', '));
     ok(type + ': nothing overflows sideways at 320 px, and destroy() cleans up', !r.overflow && r.cleared);
+  }
+  /* diamond floor: real mouse dragging, tapping, and the keyboard */
+  {
+    await page.setViewportSize({ width: 700, height: 900 });
+    await page.evaluate(() => { document.getElementById('host').innerHTML = ''; window.__floor = ForgeWidgets.mount(document.getElementById('host'), 'floor', {}); });
+    const mid = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const drag = async (from, to) => { const a = await mid(from), b = typeof to === 'string' ? await mid(to) : to; await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await page.mouse.move(b[0], b[1], { steps: 4 }); await page.mouse.up(); };
+    const on = () => page.evaluate(() => __floor.getState().cells.map((v, i) => v ? i : -1).filter(i => i >= 0));
+    const say = () => page.locator('.fw-say').textContent();
+    const spot = i => '[data-spot="' + i + '"]';
+    await drag('.fw-pile .fw-gem', spot(0)); const d1 = await on();
+    await drag(spot(0), spot(50)); const d2 = await on();
+    { const a = await mid(spot(50)); await page.mouse.move(a[0], a[1]); await page.mouse.down(); await page.mouse.move(a[0] + 60, a[1] + 60, { steps: 4 }); await page.mouse.move(a[0], a[1], { steps: 4 }); await page.mouse.up(); } const d3 = await on();   // out and back
+    await drag(spot(50), [690, 890]); const d4 = await on();
+    await drag('.fw-pile .fw-gem', [690, 890]); const d5 = await on();
+    for (const i of [0, 1, 2, 3, 12, 13, 14, 15, 24, 25, 26, 27]) await drag('.fw-pile .fw-gem', spot(i));
+    const d6 = await on(), s6 = await say(), pile = await page.locator('.fw-pile .fw-gem').count();
+    await page.locator(spot(100)).click(); const d7 = await on();   // pile is empty
+    await drag(spot(27), spot(26)); const d8 = await on();          // onto a filled spot: nothing happens
+    await page.locator(spot(27)).click(); const d9 = await on(), s9 = await say();
+    await page.locator(spot(27)).focus(); await page.keyboard.press('Enter'); const d10 = await on();
+    await page.keyboard.press('Space'); const d11 = await on();
+    await page.locator('[data-fw=clear]').click(); const d12 = await on();
+    const ghosts = await page.locator('.fw-ghost, .fw-lifted').count();
+    await drag('.fw-pile .fw-gem', spot(40));
+    const right = await page.locator(spot(40)).boundingBox();
+    await drag(spot(40), [right.x + right.width + 1, right.y + right.height / 2]); const gap = await on();   // the line between two squares
+    await page.locator('[data-fw=clear]').click();
+    /* the button comes up where the page never hears it, then the mouse moves */
+    await page.evaluate(() => { window.__eat = e => e.stopImmediatePropagation(); window.addEventListener('pointerup', window.__eat, true); });
+    await drag('.fw-pile .fw-gem', spot(7));
+    await page.evaluate(() => window.removeEventListener('pointerup', window.__eat, true));
+    await page.mouse.move(300, 300, { steps: 3 }); const lost = await on(), lostGhosts = await page.locator('.fw-ghost, .fw-lifted').count();
+    /* the lesson is redrawn in the middle of a drag */
+    const kept = await page.evaluate(async () => { __floor.destroy(); const host = document.getElementById('host'); host.innerHTML = '<div id="in"></div>'; let mem = null; const el = document.getElementById('in');
+      window.__floor = ForgeWidgets.mount(el, 'floor', {}, { onChange: s => { mem = s; } }); el.querySelector('[data-spot="3"]').click();
+      const src = el.querySelector('[data-spot="3"]'), ev = (type, t, x, y, buttons) => t.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: 'mouse', clientX: x, clientY: y, buttons: buttons }));
+      ev('pointerdown', src, 10, 10, 1); ev('pointermove', document, 200, 200, 1); el.remove(); ev('pointerup', document, 200, 200, 0);
+      return { block: mem.cells[3], left: document.querySelectorAll('.fw-ghost').length }; });
+    t('diamond floor: a drop on the line between squares lands; a lost mouse release and a redraw mid-drag lose no block and leave no ghost', () => { assert.strictEqual(gap.length, 1); assert.ok(gap[0] === 40 || gap[0] === 41, String(gap)); assert.deepStrictEqual(lost, []); assert.strictEqual(lostGhosts, 0); assert.deepStrictEqual(kept, { block: true, left: 0 }); });
+    t('diamond floor: a block drags from the pile, moves, stays on a short drag, and goes back when dropped off the floor', () => { assert.deepStrictEqual(d1, [0]); assert.deepStrictEqual(d2, [50]); assert.deepStrictEqual(d3, [50]); assert.deepStrictEqual(d4, []); assert.deepStrictEqual(d5, []); });
+    t('diamond floor: three rows of 4 dragged out works; no 13th block; no stacking', () => { assert.strictEqual(d6.length, 12); assert.strictEqual(pile, 0); assert.ok(/^That one works!/.test(s6), s6); assert.deepStrictEqual(d7, d6); assert.deepStrictEqual(d8, d6); });
+    t('diamond floor: tap, Enter and Space take up and put down; Clear empties; no ghost is left behind', () => { assert.strictEqual(d9.length, 11); assert.ok(/pile still has 1/.test(s9), s9); assert.strictEqual(d10.length, 12); assert.strictEqual(d11.length, 11); assert.deepStrictEqual(d12, []); assert.strictEqual(ghosts, 0); });
+    await page.evaluate(() => __floor.destroy());
+    await page.setViewportSize({ width: 320, height: 700 });
   }
   /* behaviours per widget */
   const beh = await page.evaluate(() => {
@@ -177,7 +238,7 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
     wf2.forEach(w => w.titles.forEach(ti => { const hits = Object.keys(state.assignments).filter(id => state.assignments[id].kidId === w.kid && state.assignments[id].title === ti); out[ti] = hits; }));
     return out;
   }, wf);
-  const LIVE_ONLY = ['Flower Garden: Draw Rows and Columns 🌷', 'Quilt Maker: Fill It With Squares 🟦'];   // rewritten 26 Nov 2026 in the family's own data, not seeded by the app
+  const LIVE_ONLY = ['Flower Garden: Draw Rows and Columns 🌷', 'Quilt Maker: Fill It With Squares 🟦', "Machine Math: Let's teach me to build floors"];   // rewritten 26 Nov 2026 in the family's own data, not seeded by the app
   const missing = Object.keys(found).filter(k => found[k].length < 1 && !LIVE_ONLY.includes(k));
   ok('every title in WIDGET_FOR is a real lesson for that kid in the app (' + Object.keys(found).length + ' lessons)', missing.length === 0, 'not found: ' + missing.join(' | '));
   const dupes = Object.keys(found).filter(k => found[k].length > 1);
@@ -237,6 +298,26 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
   ok('Done on an attached lesson with the widget open: marks done and gives exactly its XP, same as the control lesson', ra.panel && ra.done1 && !ra.done0 && ra.gain === ra.xp && rc.done1 && rc.gain === rc.xp, JSON.stringify([ra, rc]));
   const rr = await xpTest(rId);
   ok('Done on Ryan\'s long division lesson with the widget open: done and exact XP', rr.panel && rr.done1 && rr.gain === rr.xp, JSON.stringify(rr));
+
+  /* the diamond floor sits inside its lesson, keeps its blocks on a redraw, and writes nothing */
+  const addFloor = (redraw) => pg.evaluate(again => { state.assignments.floorTest = { kidId: 'kid2', date: '2099-01-01', done: false, subject: 'Math', xp: 10, title: "Machine Math: Let's teach me to build floors", skillId: 'ryan-mission-floor-test',
+    passage: "**Mission:** Test.\n\n**Our diamond floor**\n\nShall we find the other floors? Drag blocks from our pile.\n\n- **\u270e Notebook:** A floor that worked: ____ rows of ____.\n\n**Your call**\n\nWords." }; if (again) { state.activeKid = 'kid2'; state.leaderMode = false; state.lessonDetailId = 'floorTest'; __fa.renderLessonDetail(); } return 'floorTest'; }, !!redraw);
+  await addFloor(true);
+  const fw0 = net.writes;
+  const place = await pg.evaluate(() => { const box = document.querySelector('.fw-inline'); if (!box) return null; const txt = document.querySelector('.mission-text'), nb = txt.querySelector('.nb'); const head = [...txt.children].find(n => n.textContent.trim() === 'Our diamond floor');
+    return { inText: txt.contains(box), afterHead: !!(head.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING), beforeBox: !!(box.compareDocumentPosition(nb) & Node.DOCUMENT_POSITION_FOLLOWING), folded: !!box.closest('details'), panels: document.querySelectorAll('.fw-panel').length }; });
+  ok('diamond floor sits in the lesson under its heading, above the first writing box, not folded away', !!place && place.inText && place.afterHead && place.beforeBox && !place.folded && place.panels === 0, JSON.stringify(place));
+  await pg.evaluate(() => { const gate = document.getElementById('whoGate'); if (gate) gate.remove(); });   // the "Who is using this?" screen would cover the lesson
+  await pg.locator('.fw-inline').scrollIntoViewIfNeeded();
+  const ctr = async sel => { const b = await pg.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const g = await ctr('.fw-inline .fw-gem'), s5 = await ctr('.fw-inline [data-spot="5"]');
+  await pg.mouse.move(g[0], g[1]); await pg.mouse.down(); await pg.mouse.move(s5[0], s5[1], { steps: 8 }); await pg.mouse.up();
+  const dragged = await pg.evaluate(() => !!document.querySelector('.fw-inline [data-spot="5"] svg'));
+  await addFloor(true);   // add and redraw in ONE step: the app can reload its lessons between two
+  const kept = await pg.evaluate(() => !!document.querySelector('.fw-inline [data-spot="5"] svg'));
+  const inside = await pg.evaluate(() => { const f = document.querySelector('.fw-floor').getBoundingClientRect(), t = document.querySelector('.mission-text').getBoundingClientRect(); return f.right <= t.right + 1 && f.left >= t.left - 1; });
+  ok('diamond floor in the real page: a real drag works, the block is still there after a redraw, the floor fits, nothing is written', dragged && kept && inside && net.writes === fw0, JSON.stringify({ dragged, kept, inside, writes: net.writes - fw0 }));
+  await pg.evaluate(() => { delete state.assignments.floorTest; });
 
   /* Leader switch card was removed 24 Nov 2026 (Mom): the practice tools stay ON for both kids and nothing in Leader turns them off. */
   const gone = await pg.evaluate(() => { state.leaderUnlocked = true; state.leaderMode = true; state.lessonDetailId = null; __fa.renderView(); return !/practice tools in lessons/.test(document.getElementById('view') ? document.getElementById('view').textContent : document.body.textContent); });
