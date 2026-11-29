@@ -74,6 +74,22 @@ const PASSAGE = [
     ok('another title gets no picture', (await info()).wraps === 0);
     await open('pic-ryan', lesson('kid2', TITLE));
     ok('the other child gets no picture', (await info()).wraps === 0);
+    /* Mission lessons (28 Nov 2026) draw their text another way; the picture sits under the "See it done" line. */
+    const mission = title => ({ kidId: 'kid2', title, subject: 'Math', date: '2099-01-01', done: false, xp: 10, block: 'math', skillId: 'ryan-mission-w2',
+      passage: '**Mission:** Round big numbers.\n\n**See it done:** Round 6,483.\n1. The hundreds digit is 4.\n\n**See it done** again.\n\n- **✎ Notebook:** 4,951 is ____.' });
+    const want = ['Which server is busier?', 'Line up the servers', 'About how many visitors?', 'The visitor board', 'Teach J.A.R.V.I.S.'];
+    for (let n = 0; n < want.length; n++) {
+      await open('pic-m' + n, mission('Machine Math: ' + want[n])); await pg.waitForTimeout(900);
+      const m = await pg.evaluate(() => { const w = [...document.querySelectorAll('.lpic-wrap')], img = w[0] && w[0].querySelector('img');
+        return { wraps: w.length, loaded: !!(img && img.complete && img.naturalWidth > 0), before: w[0] ? w[0].previousElementSibling.textContent : '', boxes: document.querySelectorAll('.mission-text .nb-in').length }; });
+      ok('mission lesson "' + want[n] + '" shows its picture once, under See it done, and keeps its answer box', m.wraps === 1 && m.loaded && /^See it done: Round/.test(m.before) && m.boxes === 1, m);
+    }
+    await pg.click('.lpic'); await pg.waitForTimeout(300);
+    ok('tapping a mission picture opens the bigger view', await pg.evaluate(() => !!document.getElementById('lpicOverlay')));
+    await pg.keyboard.press('Escape');
+    if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, 'mission-picture.png'), fullPage: true });
+    await open('pic-m-other', mission('Machine Math: Something else'));
+    ok('a mission lesson with no picture gets none', (await info()).wraps === 0);
     ok('no page errors', o.errors.length === 0, o.errors.slice(0, 3));
   } finally {
     await o.browser.close();
