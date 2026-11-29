@@ -8407,7 +8407,7 @@ function isMissionLesson(a){
 }
 var BUG_HEADING = /^\s*(?:#{1,4}\s*)?(?:(?:[-*]|\d+\.)\s+)?(?:\*\*)?\s*Bug Hunt\b/;
 function mdPlain(t){ return String(t||"").replace(/`/g, "").replace(/\*\*/g, "").replace(/(^|[\s(])\*(?=\S)|(\S)\*(?=$|[\s).,!?:;])/g, "$1$2").trim(); }
-/* Only a YouTube video or a Microsoft evaluation download page becomes a link. Returns the address to use, or "". */
+/* Only a YouTube video, a Microsoft evaluation download page, or one of the exact map pages below becomes a link. Returns the address to use, or "". */
 function missionLink(u){
   try{
     var x = new URL(u);
@@ -8416,6 +8416,7 @@ function missionLink(u){
     if(x.hostname==="www.youtube.com" && x.pathname==="/watch" && video.test(x.searchParams.get("v")||"")) return x.href;
     if(x.hostname==="youtu.be" && video.test(x.pathname.slice(1))) return x.href;
     if(x.hostname==="www.microsoft.com" && /^\/en-us\/evalcenter\/(download|evaluate)-[a-z0-9-]+\/?$/.test(x.pathname)) return x.href;
+    if(x.href==="https://etc.usf.edu/maps/pages/7700/7718/7718.htm" || x.href==="https://www.usgs.gov/media/images/map-continental-divide-north-america") return x.href;
   }catch(e){}
   return "";
 }
@@ -38538,7 +38539,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.9";
+var APP_BUILD = "2026-11-28.10";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
