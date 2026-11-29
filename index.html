@@ -30177,7 +30177,11 @@ var LESSON_PICTURES = [
  {"kid": "kid2", "title": "Machine Math: Line up the servers", "step": "See It Done", "src": "pictures/order-server-counts.webp", "w": 1199, "h": 1312, "alt": "See It Done: Put Them in Order. 1: 12,050 has five digits. Biggest. 2: Check the tens: 0 or 4? 3: 8,904 is less than 8,940. 4: 8,904, 8,940, 12,050"},
  {"kid": "kid2", "title": "Machine Math: About how many visitors?", "step": "See It Done", "src": "pictures/round-6483.webp", "w": 1199, "h": 1312, "alt": "See It Done: Round 6,483. 1: Find the hundreds digit: 4. 2: Look one digit right: 8. 3: 8 is 5 or more. Round up. 4: 6,483 rounds to 6,500."},
  {"kid": "kid2", "title": "Machine Math: The visitor board", "step": "See It Done", "src": "pictures/round-three-ways.webp", "w": 1199, "h": 1312, "alt": "See It Done: Three Ways to Round. 1: Start with 372,854. 2: Nearest hundred: look at 5. 3: Nearest thousand: look at 8. 4: Nearest ten thousand: look at 2."},
- {"kid": "kid2", "title": "Machine Math: Teach J.A.R.V.I.S.", "step": "See It Done", "src": "pictures/teach-compare.webp", "w": 1199, "h": 1312, "alt": "See It Done: Teach It. 1: Watch me compare. 2: The thousands match. 3: 3 hundreds beats 1 hundred. 4: So 7,310 is greater."}
+ {"kid": "kid2", "title": "Machine Math: Teach J.A.R.V.I.S.", "step": "See It Done", "src": "pictures/teach-compare.webp", "w": 1199, "h": 1312, "alt": "See It Done: Teach It. 1: Watch me compare. 2: The thousands match. 3: 3 hundreds beats 1 hundred. 4: So 7,310 is greater."},
+ {"kid": "kid1", "title": "Chase a Shadow \u2600\ufe0f", "step": "See It Done", "src": "pictures/chase-a-shadow.webp", "w": 1199, "h": 1312, "alt": "See It Done: Move the Light. 1: Stand a toy. 2: Low light: long shadow 3: High light: short shadow 4: Other side"},
+ {"kid": "kid1", "title": "Long Days, Short Days \ud83c\udf05", "step": "See It Done", "src": "pictures/long-days-short-days.webp", "w": 1086, "h": 1448, "alt": "See It Done: Count the Daylight. 1: Winter: 10 2: Summer: 14 3: Color the light. 4: Summer is longer."},
+ {"kid": "kid1", "title": "Moon Shapes You Can Eat \ud83c\udf19", "step": "See It Done", "src": "pictures/five-moon-shapes.webp", "w": 1024, "h": 1536, "alt": "See It Done: Five Moon Shapes. 1: New 2: Crescent 3: First Quarter 4: Gibbous 5: Full"},
+ {"kid": "kid1", "title": "Sky Detective: Big Unit Check \ud83d\udd2d", "step": "See It Done", "src": "pictures/sun-moon-star.webp", "w": 1024, "h": 1536, "alt": "See It Done: Star or Not?. 1: The Sun is a star. 2: A far star 3: Not a star 4: Shadows 5: Moon shapes"}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -38534,7 +38538,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.8";
+var APP_BUILD = "2026-11-28.9";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
