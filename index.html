@@ -30149,7 +30149,15 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Star Watch: Big, Small, Bright \ud83c\udf1f", "step": "See It Done", "src": "pictures/near-and-far-light.webp", "w": 1246, "h": 1262, "alt": "See It Done: Near and Far Light. 1: Shine it up close. 2: See the bright spot. 3: Step back. 4: Now it is dimmer."},
  {"kid": "kid1", "title": "Follow One Raindrop \ud83d\udca7", "step": "See It Done", "src": "pictures/water-trip.webp", "w": 1024, "h": 1536, "alt": "See It Done: Draw a Cycle. 1: Draw a big circle. 2: A rain cloud on top. 3: A river on the side. 4: The ocean at the bottom. 5: Arrows go around."},
  {"kid": "kid1", "title": "Get Dressed in Kindness \ud83d\udc57", "step": "See It Done", "src": "pictures/dressed-in-kindness.webp", "w": 1199, "h": 1312, "alt": "See It Done: Design Two Pieces. 1: Draw slow shoes. 2: Label them patience. 3: Draw a big belt. 4: Label it love."},
- {"kid": "kid1", "title": "Trade Back! Taking Away Big Numbers \ud83d\udd04", "step": "See It Done", "src": "pictures/trade-back-regroup.webp", "w": 1024, "h": 1536, "alt": "See It Done: Regroup 42 - 17. 1: 4 tens and 2 ones 2: Regroup: 3 tens, 12 ones. 3: Take 7 ones. 5 left. 4: Take 1 ten. 2 tens left. 5: 42 - 17 = 25"}
+ {"kid": "kid1", "title": "Trade Back! Taking Away Big Numbers \ud83d\udd04", "step": "See It Done", "src": "pictures/trade-back-regroup.webp", "w": 1024, "h": 1536, "alt": "See It Done: Regroup 42 - 17. 1: 4 tens and 2 ones 2: Regroup: 3 tens, 12 ones. 3: Take 7 ones. 5 left. 4: Take 1 ten. 2 tens left. 5: 42 - 17 = 25"},
+ {"kid": "kid1", "title": "Three Branches, Three Big Jobs \ud83c\udf33", "step": "See It Done", "src": "pictures/three-branch-tree.webp", "w": 1145, "h": 1374, "alt": "See It Done: A Government Tree. 1: Draw the trunk. 2: Congress makes laws. 3: President signs laws. 4: Courts check laws."},
+ {"kid": "kid1", "title": "Quill Signers: Sign Like It Is 1787 \ud83e\udeb6", "step": "See It Done", "src": "pictures/quill-signer.webp", "w": 1086, "h": 1448, "alt": "See It Done: Draw a Quill. 1: Draw a tall feather. 2: Add a pointed tip. 3: Draw a paper under it. 4: Write your name."},
+ {"kid": "kid1", "title": "Sing Your Rights! \ud83c\udfb5", "step": "See It Done", "src": "pictures/rights-song.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Rights Song. 1: Pick a tune. 2: I can say what I think. 3: I can worship as I choose. 4: We can meet in peace."},
+ {"kid": "kid1", "title": "My Five Freedoms Book \ud83d\udcd6", "step": "See It Done", "src": "pictures/five-freedoms-book.webp", "w": 1024, "h": 1536, "alt": "See It Done: A Freedom Page. 1: Fold two papers. 2: Write the cover. 3: Write Speech. 4: Draw a girl talking. 5: I can share my ideas."},
+ {"kid": "kid1", "title": "Jimmy Carter: A Leader Who Helps \ud83c\udfe1", "step": "See It Done", "src": "pictures/carter-timeline.webp", "w": 1218, "h": 1292, "alt": "See It Done: A Life Timeline. 1: A farm near Plains. 2: Governor of Georgia. 3: President. 4: He helped build homes."},
+ {"kid": "kid1", "title": "Who Runs My Town? Make a Town Book \ud83c\udfd8\ufe0f", "step": "See It Done", "src": "pictures/town-rings.webp", "w": 1145, "h": 1374, "alt": "See It Done: Circles of Leaders. 1: Country: President 2: State: Governor 3: Town 4: Town: Mayor"},
+ {"kid": "kid1", "title": "Stuffie Election Day \ud83d\uddf3\ufe0f", "step": "See It Done", "src": "pictures/stuffie-election.webp", "w": 1145, "h": 1374, "alt": "See It Done: Count the Votes. 1: Pizza or taco? 2: 3 votes for pizza 3: 2 votes for tacos 4: Pizza wins!"},
+ {"kid": "kid1", "title": "Symbol Hunt and Big Unit Check \ud83e\udd85", "step": "See It Done", "src": "pictures/symbol-boxes.webp", "w": 1199, "h": 1312, "alt": "See It Done: Four Symbol Boxes. 1: Make four boxes. 2: Bald Eagle 3: Liberty Bell 4: E pluribus unum 5: Mount Rushmore"}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -38506,7 +38514,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-28.4";
+var APP_BUILD = "2026-11-28.5";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
