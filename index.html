@@ -30573,12 +30573,31 @@ function openAgenda(autoPrint){
   ov.appendChild(bar); ov.appendChild(fr); document.body.appendChild(ov);
   if(autoPrint) fr.onload = function(){ setTimeout(function(){ try{ fr.contentWindow.print(); }catch(e){} }, 400); };
 }
+/* The printed sheet for the next math Stuffie School day (Mom, 29 Nov 2026): one page per unit in printables/. null when none is coming. */
+function nextStuffieSheet(){
+  var today = todayISO(), best = null;
+  Object.keys(state.assignments||{}).forEach(function(id){
+    var a = state.assignments[id];
+    if(!a || a.done || a.reviewStatus==="retired" || !a.date || a.date<today || !/^Stuffie School/.test(a.title||"")) return;
+    var m = String(a.passage||"").match(/Math Unit ([1-4]) Stuffie School sheet/);
+    if(m && (!best || a.date<best.date)) best = {unit:m[1], date:a.date, href:"printables/stuffie-math-unit-"+m[1]+".pdf"};
+  });
+  return best;
+}
 function agendaCard(){
   var c = document.createElement("div"); c.className = "card"; c.style.marginBottom = "10px";
   c.innerHTML = '<div style="font-weight:700">🗞️ The Christy Times (print today\'s agenda)</div><div class="muted" style="font-size:12.5px;margin:6px 0">A one-page newspaper: both kids\' day in order, a word of the day, a morning exercise, a brain teaser, and what needs a grown-up.</div>';
   var b = document.createElement("button"); b.type = "button"; b.className = "reward-skip"; b.style.cssText = "opacity:1;border:1px solid var(--border);padding:6px 12px;color:var(--ink)";
   b.textContent = "Open today's paper"; b.onclick = function(){ openAgenda(false); };
-  c.appendChild(b); return c;
+  c.appendChild(b);
+  var sheet = nextStuffieSheet();
+  if(sheet){
+    var l = document.createElement("a"); l.href = sheet.href; l.target = "_blank"; l.rel = "noopener"; l.className = "stuffie-sheet-link";
+    l.style.cssText = "display:block;margin-top:10px;font-size:13.5px;font-weight:600;color:var(--ink)";
+    l.textContent = "\uD83E\uDDF8 Print the Stuffie School sheet: Math Unit "+sheet.unit+" (for "+sheet.date+")";
+    c.appendChild(l);
+  }
+  return c;
 }
 function autoReviewOn(){ return familyGoal().autoReview !== false; }
 /* How often Mom ends up agreeing with the helper (25 Nov 2026, Mom: "track how often you agree with it"). Worked out from what is already saved on each assignment, nothing new is stored:
@@ -38657,7 +38676,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-29.2";
+var APP_BUILD = "2026-11-29.3";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
