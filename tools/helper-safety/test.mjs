@@ -393,7 +393,7 @@ for (const m of ['teachback', 'restate', 'judge', 'bugfix']) {
 /* a paid call that fails still counts against the day */
 { const keep = globalThis.fetch; let paid = 0; const fresh = await load('troubleshoot');
   globalThis.fetch = async (url, init) => { const b = JSON.parse(init.body); if (!/safety checker/.test(String(b.system))) { paid++; return { ok: false, json: async () => ({}) }; } return keep(url, init); };
-  reset(); log.count = 28; const say = () => fresh(req({ kidId: 'kid2', mode: 'lesson', assignmentTitle: 'L', passage: 'p', messages: [{ role: 'user', content: 'hi' }] }));
+  reset(); log.count = 98; const say = () => fresh(req({ kidId: 'kid2', mode: 'lesson', assignmentTitle: 'L', passage: 'p', messages: [{ role: 'user', content: 'hi' }] }));
   const a = (await say()).status, b = (await say()).status, c = await (await say()).json();
   eq([a, b, paid], [502, 502, 2], 'two failed provider calls reach the provider twice'); ok(/used all of today/.test(c.reply || ''), 'and both are counted, so the third message is stopped at the daily limit');
   globalThis.fetch = keep; }

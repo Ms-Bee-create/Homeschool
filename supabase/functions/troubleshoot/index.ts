@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { bugReply, bugSystem, parseBugs } from "../_shared/bughunt.ts";
 import { CANNED, classify, flaggedTitle, inputStop, outputRoute, prepareChat, pruneOldChats, recentChildText, redactPII, shouldPrune } from "../_shared/safety.ts";
 
-const DAILY_CAP = 30; // user messages per kid per day
+const DAILY_CAP = 100; // user messages per kid per day (Mom, 30 Nov 2026)
 const REVIEW_CAP = 80; // work pre-checks per household per day (a safety stop, counted by this running copy only)
 const MODEL = "claude-haiku-4-5-20251001";
 const CORS = {
