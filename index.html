@@ -30779,6 +30779,9 @@ function runAutoMigrations(){
   var hold = scheduleFixed();
   /* Repeated lessons are cleaned first and on their own, so a problem in any other patch below can never stop it. */
   try{
+    /* Lessons are never edited on open (30 Nov 2026, Mom): old fix-up code was putting rewritten lessons back to old text. While the schedule is fixed, only the two
+       steps that count finished work run: no words, titles, videos, quizzes, tags or standards change. */
+    if(hold){ patchFlaggedStranded(); autoApproveQuizOnly(); return; }
     patchFaithRetag("kid1"); patchFaithRetag("kid2");
     patchAnnaCreativeStudioRetag();
     patchShowTeachTitleCollisions("kid2");
@@ -38749,7 +38752,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-29.4";
+var APP_BUILD = "2026-11-30.1";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
