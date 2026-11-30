@@ -708,6 +708,8 @@ body.ryan-skin .idea{border-radius:0}
 .xc-big{font-size:42px;font-weight:700;line-height:1}
 .xc-bar{display:flex;align-items:center;gap:8px;font-weight:700}
 .xc-bar i{flex:1;height:8px;border-radius:4px;background:currentColor;opacity:.5}
+  /* code lines in lessons keep their leading spaces (Python indentation) */
+  .mission-text code{white-space:pre-wrap}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -38655,7 +38657,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-29.1";
+var APP_BUILD = "2026-11-29.2";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
