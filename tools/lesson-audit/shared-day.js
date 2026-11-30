@@ -47,7 +47,7 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   });
   const A1 = asg.kid1.where, R1 = asg.kid2.where;
   ok('rules: every lesson lands in exactly one block, none lost or doubled (both kids)', !asg.kid1.dup && !asg.kid2.dup && asg.kid1.count === 10 && asg.kid2.count === 9, JSON.stringify([asg.kid1.count, asg.kid2.count]));
-  ok('rules: Anna warm-up (Handwriting) goes to Launch', A1['Handwriting p. 12 warm-up'] === 'sd_launch', A1['Handwriting p. 12 warm-up']);
+  ok('rules: Anna handwriting goes to the last block of the day', A1['Handwriting p. 12 warm-up'] === 'sd_reset', A1['Handwriting p. 12 warm-up']);
   ok('rules: Ryan warm-up (Thought Experiment) goes to Launch', R1['Thought Experiment: a ship'] === 'sd_launch', R1['Thought Experiment: a ship']);
   ok('rules (Anna): each subject has its own block (Math, ELA/Reading, Science/Social Studies, Faith)', A1['A Math practice game'] === 'sd_start' && A1['A Math NEW skill teach'] === 'sd_start' && A1['A Reading practice'] === 'sd_keep' && A1['A blank stage lesson'] === 'sd_keep' && A1['A Science help with grown-up'] === 'sd_finish' && A1['A Social Studies review'] === 'sd_finish' && A1['A Faith story'] === 'sd_faith', JSON.stringify(A1));
   ok('rules (Ryan): projects go in the 11:30 Lab block; a live lesson or install help goes to the 2:30 block instead', R1['R Project step'] === 'sd_indep' && R1['R Live session'] === 'sd_reset' && R1['R Install lab'] === 'sd_reset' && R1['R Faith lesson'] === 'sd_faith' && R1['R Science discuss'] === 'sd_finish', JSON.stringify(R1));
@@ -65,15 +65,15 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   ok('rules: sdAssign changes no date', asg2);
 
   /* ---------- 2. the clock ---------- */
-  const edges = [['09:29', 'before', null], ['09:30', 'running', 'sd_launch'], ['09:45', 'running', 'sd_start'], ['10:29', 'running', 'sd_start'], ['10:30', 'running', 'sd_gather'], ['10:45', 'running', 'sd_keep'], ['11:30', 'running', 'sd_indep'], ['12:29', 'running', 'sd_indep'],
-    ['12:30', 'running', 'sd_lunch'], ['13:05', 'running', 'sd_finish'], ['13:45', 'running', 'sd_check2'], ['14:00', 'running', 'sd_faith'], ['14:30', 'running', 'sd_reset'], ['15:04', 'running', 'sd_reset'], ['15:05', 'after', null]];
+  const edges = [['09:29', 'before', null], ['09:30', 'running', 'sd_launch'], ['09:34', 'running', 'sd_launch'], ['09:35', 'running', 'sd_start'], ['10:19', 'running', 'sd_start'], ['10:20', 'running', 'sd_gather'], ['10:35', 'running', 'sd_keep'], ['11:20', 'running', 'sd_indep'], ['12:19', 'running', 'sd_indep'],
+    ['12:20', 'running', 'sd_lunch'], ['12:55', 'running', 'sd_finish'], ['13:35', 'running', 'sd_check2'], ['13:50', 'running', 'sd_faith'], ['14:20', 'running', 'sd_reset'], ['14:54', 'running', 'sd_reset'], ['14:55', 'after', null]];
   const clockOut = [];
   for (const [t, ph, key] of edges) {
     await at(t);
     const st = await evalp(() => { const s = window.__fa.sd.planNow('kid2', new Date()); return { phase: s.phase, key: s.item ? s.item.key : null }; });
     if (!(st.phase === ph && st.key === key)) clockOut.push(t + ' -> ' + JSON.stringify(st));
   }
-  ok('clock: every boundary minute from 9:29 to 3:05 lands in the right block', clockOut.length === 0, clockOut.join(' | '));
+  ok('clock: every boundary minute from 9:29 to 2:55 lands in the right block', clockOut.length === 0, clockOut.join(' | '));
   const dayKinds = [['2026-11-14', '10:30', 'Saturday'], ['2026-11-15', '10:30', 'Sunday'], ['2026-11-24', '10:30', 'a Thanksgiving-week holiday']];
   const offOut = [];
   for (const [d, t, nm] of dayKinds) { await at(t, d); const ph = await evalp(() => window.__fa.sd.planNow('kid1', new Date()).phase); if (ph !== 'off') offOut.push(nm + ':' + ph); }
@@ -91,9 +91,9 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   await at('11:40');
   let tR = await show('kid2'), tA = await show('kid1');
   ok('quiet-time goal builds by itself: the first shared-day screen on a school day saved the start date in family settings', (store.al_settings || []).some(r => r.family_goal && r.family_goal.sd && r.family_goal.sd.quiet && r.family_goal.sd.quiet.start === DAY), JSON.stringify((store.al_settings || []).map(r => r.family_goal && r.family_goal.sd)));
-  ok('today (Ryan, 11:40): block name, plain words, next Mom check and what is next', /The Lab/.test(tR) && /Mom checks at 1:45pm/.test(tR) && /min left/.test(tR) && /Next:.*Lunch/.test(tR) && /Hurt or scared/.test(tR), tR.slice(0, 600));
-  ok('today (Anna, 11:40): her block name and her words', /Project/.test(tA) && /Mom looks at your work at 1:45pm/.test(tA), tA.slice(0, 400));
-  ok('today: opening mid-day shows earlier blocks as thin lines and carries leftovers up ("Still to do from earlier")', /Still to do from earlier/.test(tR) && /Machine Math.*left over/.test(tR) && /Math \(9:45am\).*left over/.test(tA) && !/Show (&|and) Teach|Sparkle/i.test(tR + tA), tA.slice(0, 700));
+  ok('today (Ryan, 11:40): block name, plain words, next Mom check and what is next', /The Lab/.test(tR) && /Mom checks at 1:35pm/.test(tR) && /min left/.test(tR) && /Next:.*Lunch/.test(tR) && /Hurt or scared/.test(tR), tR.slice(0, 600));
+  ok('today (Anna, 11:40): her block name and her words', /Project/.test(tA) && /Mom looks at your work at 1:35pm/.test(tA), tA.slice(0, 400));
+  ok('today: opening mid-day shows earlier blocks as thin lines and carries leftovers up ("Still to do from earlier")', /Still to do from earlier/.test(tR) && /Machine Math.*left over/.test(tR) && /Math \(9:35am\).*left over/.test(tA) && !/Show (&|and) Teach|Sparkle/i.test(tR + tA), tA.slice(0, 700));
   const prot = await evalp(() => {
     const out = {};
     ['kid1', 'kid2'].forEach(kid => {
@@ -105,21 +105,21 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   });
   const GU = ['A Math NEW skill teach', 'A Faith story', 'A Science help with grown-up', 'A blank stage lesson', 'An empty instructions lesson', 'R Math teach'];
   ok('today: in the protected hour no left-over lesson that needs a grown-up is shown as a thing to do now (it is folded away)', [...prot.kid1, ...prot.kid2].every(t => GU.every(g => t.indexOf(g) < 0)), JSON.stringify(prot));
-  ok('today: the fold for grown-up lessons is labeled neutrally (no "with a grown-up" label)', /Saved for after the 11:30 hour/.test(tR + tA) && !/Mom is with you/.test(tR + tA), '');
+  ok('today: the fold for grown-up lessons is labeled neutrally (no "with a grown-up" label)', /Saved for after the 11:20 hour/.test(tR + tA) && !/Mom is with you/.test(tR + tA), '');
   ok('today: Anna never sees more than two lessons in a block', prot.kid1.length <= 2, JSON.stringify(prot.kid1));
   ok('today: Ryan sees his whole block list (more than Anna can)', prot.kid2.length >= 1, JSON.stringify(prot.kid2));
   ok('today: a left-over lesson from an earlier block still opens (past blocks never lock)', await evalp(() => { state.activeKid = 'kid2'; state.tab = 'today'; window.__fa.renderView(); const r = [...document.querySelectorAll('.sd-now details .task-body')][0] || document.querySelector('.sd-now .task-body'); if (!r) return false; r.click(); const open = state.lessonDetailId != null; state.lessonDetailId = null; window.__fa.renderView(); return open; }));
   /* breaks */
-  await at('10:35'); tR = await show('kid2');
-  ok('break 10:30-10:45: "No work right now", a brain break idea and an approved video for Ryan', /No work right now/.test(tR) && /Brain break idea/.test(tR) && await evalp(() => /watch\?v=(TP8r4mbqNWg|juIAfUHTxfY|EPuLgbXDmkw|9u-QDciRueQ)/.test(document.querySelector('.sd-now').innerHTML)));
+  await at('10:25'); tR = await show('kid2');
+  ok('break 10:20-10:35: "No work right now", a brain break idea and an approved video for Ryan', /No work right now/.test(tR) && /Brain break idea/.test(tR) && await evalp(() => /watch\?v=(TP8r4mbqNWg|juIAfUHTxfY|EPuLgbXDmkw|9u-QDciRueQ)/.test(document.querySelector('.sd-now').innerHTML)));
   tA = await show('kid1');
   ok('break (Anna): an approved wake-up song is offered', await evalp(() => /watch\?v=(XJg2kdBJC5w|CuI_p7a9VGs|cRYQ1EyGBOQ|Xb29Js0wehg|QdRA3nQnc_4)/.test(document.querySelector('.sd-now').innerHTML)));
   ok('break: no lesson rows are pushed at the kid (they are folded under "Peek")', await evalp(() => [...document.querySelectorAll('.sd-now .task')].every(r => r.closest('details'))));
-  await at('12:35'); tR = await show('kid2');
+  await at('12:25'); tR = await show('kid2');
   ok('lunch: screens off wording, still no work', /Lunch/.test(tR) && /Screens are off/.test(tR));
-  await at('13:50'); tR = await show('kid2');
+  await at('13:40'); tR = await show('kid2');
   ok('afternoon break 1:45: no work', /No work right now/.test(tR));
-  await at('09:50'); tR = await show('kid2');
+  await at('09:40'); tR = await show('kid2');
   ok('Machine Math block: its name, no "Learn with a grown-up" label', !/Learn with a grown-up/i.test(tR) && /Machine Math/.test(tR));
   await at('11:40', '2026-11-13');
   const plainFri = await evalp(() => window.__fa.sd.sdBarEl('kid2', window.__fa.sd.planNow('kid2', new Date())).innerText);
@@ -264,7 +264,7 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   ok('Leader card: per kid current block, lessons done/total and what is next up, plus Refresh', /Anna.*Project/.test(card.text.replace(/\n/g, ' ')) && /Ryan.*The Lab/.test(card.text.replace(/\n/g, ' ')) && /of 10 lessons done/.test(card.text) && /next up/.test(card.text) && card.refresh, card.text.slice(0, 500));
   ok('Leader card: says plainly that the ding and banner only work while this page is open', /only work while this Leader page is open/.test(card.text) && /Nothing reaches your phone when the app is closed/.test(card.text));
   ok('Leader card: "Waiting for you" lists the help request (newest first) and offers the Review Queue', /Waiting for you/.test(card.text) && /I do not get question 3/.test(card.text) && /Open Review Queue/.test(card.text), card.text.slice(0, 700));
-  await at('10:26');
+  await at('10:16');
   await evalp(() => { window.__sdDings.length = 0; window.__sdBeeps = 0; window.__fa.sd.sdLeaderTick(); window.__fa.sd.sdLeaderTick(); });
   let dings = await evalp(() => ({ d: window.__sdDings.slice(), b: window.__sdBeeps || 0, banner: (document.getElementById('sdBanner') || {}).innerText || '' }));
   ok('5 minutes before check one: the banner reads "Check one in N minutes..." with turned-in and help counts', /Check one in \d minutes?: Anna has \d+ turned in, Ryan has \d+ turned in/.test(dings.banner), dings.banner);
@@ -272,7 +272,7 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   await evalp(() => { document.getElementById('sdSound').click(); });
   dings = await evalp(() => ({ pref: localStorage.getItem('al_sd_sound'), b: window.__sdBeeps || 0 }));
   ok('"Sound on" switch: remembered, and plays one confirming beep (a tap is the user gesture the browser needs)', dings.pref === '1' && dings.b === 1, JSON.stringify(dings));
-  await at('13:41');
+  await at('13:31');
   await evalp(() => { window.__sdDings.length = 0; window.__sdBeeps = 0; window.__fa.sd.sdLeaderTick(); });
   dings = await evalp(() => ({ d: window.__sdDings.slice(), b: window.__sdBeeps || 0 }));
   ok('5 minutes before check two: ding hook called with sound on and the audio function runs', dings.d.length === 1 && dings.d[0].why === 'check2' && dings.d[0].sound === true && dings.b === 1, JSON.stringify(dings));
@@ -394,7 +394,7 @@ const DAY = '2026-11-12';   // a Thursday in term, EST (-05:00)
   ok('offline Ask for Help: it goes to Mom by itself once the connection is back', (store.al_help_requests || []).some(r => r.message === 'offline question'), JSON.stringify(await evalp(() => ({ q: window.__fa.sd.sdHelpQueue(), fl: window.__fa.sd.sdHelp.flushing, m: window.__fa.sd.sdHelp.missingUntil, now: Date.now() })) + ' NET=' + JSON.stringify({ d: net.dropNext, h: net.hang, f: net.failWrites, ff: net.failed, w: net.writes })));
   await evalp(lid2 => { window.__fa.sd.sdHelp.recent = {}; state.lessonDetailId = lid2; window.__fa.renderView(); document.querySelector('[data-sd=ask]').click(); document.querySelector('.sd-help textarea').value = 'online question'; document.querySelector('[data-sd=send]').click(); }, id('R Reading apply'));
   await sleep(1200);
-  ok('online Ask for Help: only after the write succeeded does it say "Mom will see this at ..."', /Mom will see this at 1:45/.test(await evalp(() => document.querySelector('.sd-help').innerText)));
+  ok('online Ask for Help: only after the write succeeded does it say "Mom will see this at ..."', /Mom will see this at 1:35/.test(await evalp(() => document.querySelector('.sd-help').innerText)));
   await evalp(() => { state.lessonDetailId = null; });
   /* only real missing-table answers count */
   const tm = await evalp(() => { const f = window.__fa.sd.sdTableMissing; return [f({ error: { message: 'Network error 404 timeout' } }), f({ status: 404, error: { message: 'x' } }), f({ error: { code: '42P01', message: 'x' } }), f({ error: { code: 'PGRST205', message: 'x' } }), f({ error: { code: '23505', message: 'duplicate key 404' } }), f({ error: { message: 'relation "public.al_help_requests" does not exist' } }), f({ error: { message: 'JWT expired' } })]; });

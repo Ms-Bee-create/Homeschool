@@ -2003,24 +2003,24 @@ function syncKidSkin(){
    Both kids run the same clock, Monday to Friday, skipping the days off the app already knows. The planner still owns lesson DATES;
    this only arranges TODAY's lessons into clock blocks and never changes a date or deletes anything. Leader has a master switch
    (family settings: sd.off). When it is off, planNow()/the Today view/the school-done rule are exactly the old per-kid plan.
-   New times 27 Nov 2026 (Mom): 9:30 to 3:05, one block per subject, the same clock for both kids. 11:30-12:30 is Mom's uninterrupted work hour. An ordinary (not
-   mission) project lesson that clearly needs a grown-up goes to the 2:30 block instead. See sdNeedsGrownUp() for the signals. */
+   Times 30 Nov 2026 (Mom): 5 minute launch, 9:30 to 2:55, one block per subject, the same clock for both kids. 11:20-12:20 is Mom's uninterrupted work hour. An ordinary (not
+   mission) project lesson that clearly needs a grown-up goes to the 2:20 block instead. See sdNeedsGrownUp() for the signals. */
 var SD_TZ = "America/New_York";
 var SD_BLOCKS = [
-  {key:"sd_launch", s:570, e:585, kind:"work", icon:"🌅", label:"Briefing", anna:{label:"Morning Launch", icon:"🌞"}},
-  {key:"sd_start", s:585, e:630, kind:"work", icon:"🧮", label:"Machine Math", anna:{label:"Math", icon:"🦄"}},
-  {key:"sd_gather", s:630, e:645, kind:"break", check:true, icon:"🍎", label:"Break", anna:{label:"Break and snack", icon:"🍎"}},
-  {key:"sd_keep", s:645, e:690, kind:"work", icon:"📖", label:"Field Manual", anna:{label:"ELA / Reading", icon:"📚"}},
-  {key:"sd_indep", s:690, e:750, kind:"work", protect:true, icon:"🧪", label:"The Lab", anna:{label:"Project", icon:"🌈"}},
-  {key:"sd_lunch", s:750, e:785, kind:"break", icon:"🥪", label:"Lunch", anna:{label:"Lunch", icon:"🥪"}},
-  {key:"sd_finish", s:785, e:825, kind:"work", icon:"🔬", label:"Research Mission", anna:{label:"Science / Social Studies", icon:"🌸"}},
-  {key:"sd_check2", s:825, e:840, kind:"break", check:true, icon:"🍊", label:"Break", anna:{label:"Afternoon break", icon:"🍊"}},
-  {key:"sd_faith", s:840, e:870, kind:"work", icon:"✝️", label:"Faith", anna:{label:"Faith", icon:"📖"}},
-  {key:"sd_reset", s:870, e:905, kind:"work", icon:"🛠️", label:"Workshop", anna:{label:"My Choice Time", icon:"🎨"}}
+  {key:"sd_launch", s:570, e:575, kind:"work", icon:"🌅", label:"Briefing", anna:{label:"Morning Launch", icon:"🌞"}},
+  {key:"sd_start", s:575, e:620, kind:"work", icon:"🧮", label:"Machine Math", anna:{label:"Math", icon:"🦄"}},
+  {key:"sd_gather", s:620, e:635, kind:"break", check:true, icon:"🍎", label:"Break", anna:{label:"Break and snack", icon:"🍎"}},
+  {key:"sd_keep", s:635, e:680, kind:"work", icon:"📖", label:"Field Manual", anna:{label:"ELA / Reading", icon:"📚"}},
+  {key:"sd_indep", s:680, e:740, kind:"work", protect:true, icon:"🧪", label:"The Lab", anna:{label:"Project", icon:"🌈"}},
+  {key:"sd_lunch", s:740, e:775, kind:"break", icon:"🥪", label:"Lunch", anna:{label:"Lunch", icon:"🥪"}},
+  {key:"sd_finish", s:775, e:815, kind:"work", icon:"🔬", label:"Research Mission", anna:{label:"Science / Social Studies", icon:"🌸"}},
+  {key:"sd_check2", s:815, e:830, kind:"break", check:true, icon:"🍊", label:"Break", anna:{label:"Afternoon break", icon:"🍊"}},
+  {key:"sd_faith", s:830, e:860, kind:"work", icon:"✝️", label:"Faith", anna:{label:"Faith", icon:"📖"}},
+  {key:"sd_reset", s:860, e:895, kind:"work", icon:"🛠️", label:"Workshop", anna:{label:"My Choice Time", icon:"🎨"}}
 ];
 /* Ryan's Museum Night (a day whose lessons include the game, exhibit or tour): same clock, different names. */
 var SD_FRIDAY_RYAN = {sd_indep:"Night Guard game", sd_finish:"Workshop: set up your exhibit", sd_reset:"Museum Night tour"};
-var SD_START = 570, SD_CHECKS = [630, 825], SD_END_WORK = 905, SD_END_DAY = 905;
+var SD_START = 570, SD_CHECKS = [620, 815], SD_END_WORK = 895, SD_END_DAY = 895;
 /* How much estimated lesson time each window holds before it says "may run long". */
 var SD_CAP = {sd_start:45, sd_keep:45, sd_indep:60, sd_finish:40, sd_faith:30, sd_reset:35};
 /* Which clock block a lesson goes in: its own block name (mission lessons), otherwise the app's block for its subject. */
@@ -2063,6 +2063,7 @@ function sdMuseumDay(kidId, iso, key){
 }
 /* The clock block for one lesson on a day. Today, the printed sheet and the old per-kid view all ask here. */
 function sdSlotKey(a, tourDay){
+  if(!a.block && a.kidId==="kid1" && isWarmup(a)) return "sd_reset";   // Anna's handwriting: end of day (Mom, 30 Nov 2026)
   var key = own(SD_SLOT, a.block || "") || own(SD_SLOT, blockKeyFor(a)) || "sd_indep";
   return (a.block==="workshop" && tourDay) ? "sd_finish" : key;
 }
@@ -2123,7 +2124,7 @@ function sdAssign(kidId, list){
   Object.keys(SD_CAP).forEach(function(k){ if(plain[k] && used[k] > SD_CAP[k]) long[k] = true; });
   return {by:by, why:why, used:used, long:long};
 }
-/* Quiet-time goal: how many minutes of the 11:30-12:30 hour the kids are asked not to interrupt Mom. It is an expectation shown to Mom and the kids; the block itself stays 11:30-12:30.
+/* Quiet-time goal: how many minutes of the 11:20-12:20 hour the kids are asked not to interrupt Mom. It is an expectation shown to Mom and the kids; the block itself stays 11:20-12:20.
    Default: starts at 20 minutes, +5 for every school day since Mom pressed "Start building", up to 60. Mom can also set a fixed number. */
 function sdQuietGoal(iso){
   var q = sdSettings().quiet || {};
@@ -2482,7 +2483,7 @@ document.addEventListener("pointerdown", function(){ if(sdSoundPref() && !sdAudi
 /* ---- The kid's top bar, the clock tick, and the Today view ---- */
 function sdLeftCount(kidId){ return sdLeftOf(assignmentsFor(kidId, todayISO())).length; }
 function sdMk(tag, css, html){ var e = document.createElement(tag); if(css) e.style.cssText = css; if(html!=null) e.innerHTML = html; return e; }
-var SD_PROTECT = {s:690, e:750};
+var SD_PROTECT = {s:680, e:740};
 /* When a hand-planned mission lesson is meant to happen, for the views that have no clock blocks. */
 function sdPlannedAt(a){
   if(!a || !a.date || !isMissionLesson(a)) return "";
@@ -2534,7 +2535,7 @@ function sdTick(kid, st){
   }
   if(st.phase!=="running") return;
   var day = kid+"|"+todayISO();
-  if(st.minsLeft<=5 && st.next && !planSeen[day+"|sd"+st.idx+"|5"]){
+  if(st.minsLeft<=5 && st.next && SD_BLOCKS[st.idx].e - SD_BLOCKS[st.idx].s > 5 && !planSeen[day+"|sd"+st.idx+"|5"]){
     planSeen[day+"|sd"+st.idx+"|5"] = true;
     planSay("5 more minutes, then it is time for "+sdBlockFor(kid, st.next.key).label+".");
   }
@@ -2670,6 +2671,7 @@ function renderSharedToday(kidId, iso, st){
     c0.innerHTML = '<div style="font-size:20px;font-weight:800">🌤️ School starts at '+fmtClock(SD_START)+'</div><div style="font-size:15px;margin-top:6px">'+(anna ? "Do your morning chores first, and have a good breakfast." : "Do your chores first. Then you are ready for "+fmtClock(SD_START)+".")+'</div>';
     view.appendChild(c0);
     var cc0 = sdChoreCard(kidId, "sd_launch", dow); if(cc0) view.appendChild(cc0);
+    var sb0 = sentBackCard(kidId); if(sb0) view.appendChild(sb0);
     return;
   }
   var cur = st.idx, curB = sdBlockFor(kidId, SD_BLOCKS[cur].key), left = sdLeftOf(list);
@@ -2688,6 +2690,7 @@ function renderSharedToday(kidId, iso, st){
     }
     undone.forEach(function(a){ if(curB.protect && A.why[a.id] && A.why[a.id].length) carriedGrownup.push(a); else carried.push(a); });
   });
+  var sb1 = sentBackCard(kidId); if(sb1) view.appendChild(sb1);
   var kn = kidNotesCard(kidId); if(kn) view.appendChild(kn);
   if(kidId==="kid2"){ var rpc = ryanProjectCard(); if(rpc) view.appendChild(rpc); }
   /* the current block */
@@ -2748,7 +2751,7 @@ function renderSharedToday(kidId, iso, st){
       var gd = document.createElement("details"); gd.style.cssText = "margin-top:8px";
       var gk = detailsOpenKey("sd", kidId, false, "saved-"+iso); if(isDetailsOpen(gk)) gd.open = true;
       gd.addEventListener("toggle", function(){ setDetailsOpen(gk, gd.open); });
-      gd.innerHTML = '<summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Saved for after the 11:30 hour ('+carriedGrownup.length+')</summary>';
+      gd.innerHTML = '<summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Saved for after the 11:20 hour ('+carriedGrownup.length+')</summary>';
       carriedGrownup.forEach(function(a){ gd.appendChild(taskRow(a)); });
       body.appendChild(gd);
     }
@@ -2902,11 +2905,11 @@ function sdLeaderCard(){
   }
   swRow("Shared day", on, "ON", "OFF", function(){ sdSave({off:on}); renderLeaderArea(); }, "sdSwitchDay");
   swRow("School-done screen", sdDoneScreenOn(), "ON", "OFF", function(){ sdSave({doneOff:sdDoneScreenOn()}); renderLeaderArea(); }, "sdSwitchDone");
-  det.appendChild(sdMk("div", "font-size:12.5px;color:var(--text-dim);margin:2px 0 8px", "Shared day OFF puts back the old per-kid Daily schedule exactly. School-done screen: when ON it shows only after 3:05 when all of today's work is done AND you have checked it off. When OFF the kids never get that takeover screen."));
+  det.appendChild(sdMk("div", "font-size:12.5px;color:var(--text-dim);margin:2px 0 8px", "Shared day OFF puts back the old per-kid Daily schedule exactly. School-done screen: when ON it shows only after 2:55 when all of today's work is done AND you have checked it off. When OFF the kids never get that takeover screen."));
   var goal = sdQuietGoal(iso), mode = sdQuietMode();
   var qd = sdMk("div", "margin:8px 0;padding-top:8px;border-top:1px solid var(--border)");
   qd.innerHTML = '<div style="font-weight:700">Quiet-time goal today: <span id="sdGoal">'+goal+'</span> minutes</div>'+
-    '<div style="font-size:12.5px;color:var(--text-dim);margin:4px 0">How long the kids are asked not to interrupt you in the 11:30 to 12:30 hour. The hour itself stays 11:30 to 12:30. '+
+    '<div style="font-size:12.5px;color:var(--text-dim);margin:4px 0">How long the kids are asked not to interrupt you in the 11:20 to 12:20 hour. The hour itself stays 11:20 to 12:20. '+
     (mode==="building" ? "It started at 20 minutes and grows by 5 minutes every school day, up to 60. It builds by itself." : mode==="fixed" ? "You set a fixed number." : "It starts at 20 minutes on the first school day and then grows by 5 minutes every school day, up to 60.")+'</div>';
   var qr = sdMk("div", "display:flex;gap:8px;flex-wrap:wrap;align-items:center");
   function qb(txt, fn, id){ var b = document.createElement("button"); b.type = "button"; b.className = "reward-skip"; b.textContent = txt; if(id) b.id = id;
@@ -3141,6 +3144,7 @@ function renderSchoolDone(kidId){
     '<div class="ideas" style="text-align:left">'+ideas.map(function(i){ return '<div class="idea"><small>'+escapeHtml(i.tag)+'</small>'+escapeHtml(i.text)+'</div>'; }).join("")+'</div>'+
     '<button class="primary-btn" id="sdMore" type="button" style="margin-top:14px">Show me different ideas</button>'+
     '<div class="muted" style="margin-top:14px;font-size:13px">Want more learning time? Ask Mom or Dad. They can add extra time.</div>';
+  var sbd = sentBackCard(kidId); if(sbd){ sbd.style.marginTop = "12px"; els.view.appendChild(sbd); }
   var knd = kidNotesCard(kidId); if(knd){ knd.style.marginTop = "12px"; els.view.appendChild(knd); }
   els.view.appendChild(wrap);
   wrap.querySelector("#sdMore").onclick = function(){ renderSchoolDone(kidId); };
@@ -3868,6 +3872,7 @@ function renderJarvisHome(){
   if(!asked) hero.appendChild(jarvisButton("What do we have today?", "margin-top:14px;padding:14px;border:none;background:#38bdf8;color:#04121f;font-size:17px;font-weight:800", function(){ jarvisSet("asked", true); renderView(); }));
   els.view.appendChild(hero);
   var pb = planBarEl("kid2"); if(pb) els.view.appendChild(pb);
+  var sbj = sentBackCard("kid2"); if(sbj) els.view.appendChild(sbj);   // this screen is his today list
   var kn = kidNotesCard("kid2"); if(kn) els.view.appendChild(kn);
   var j = journalEntryFor("kid2", iso);
   if(!(j && j.launchMood && j.launchGoal)){
@@ -5280,7 +5285,10 @@ function taskRow(a){
     '</div>'+
     '<div class="task-xp">+'+a.xp+' XP</div>'+
     (state.leaderUnlocked ? '<button class="del" title="Remove (leader only)">✕</button>' : '');
-  row.querySelector(".check").onclick = function(){ toggleAssignment(a); };
+  row.querySelector(".check").onclick = function(){
+    if(a.done && a.reviewStatus==="flagged" && !state.leaderUnlocked){ state.noteOverride = true; state.lessonDetailId = a.id; renderView(); return; }   // sent back: open it, the credit stays
+    toggleAssignment(a);
+  };
   var delBtn = row.querySelector(".del");
   if(delBtn) delBtn.onclick = function(){
     if(db && window.confirm('Permanently delete "'+a.title+'"? This can\'t be undone.')) db.doc("assignments/"+a.id).delete();
@@ -5712,7 +5720,7 @@ function blockComplete(blockKey, kidId, iso, tasksByBlock){
     var j = journalEntryFor(kidId, iso);
     var launchOk = !!(j && j.launchMood && (j.launchGoal || (LAUNCH_KID[kidId] && LAUNCH_KID[kidId].noGoal)));
     /* The warm-ups count like any lesson: the block is done only when the launch is done AND every warm-up is done. No warm-up today means the old rule. */
-    var warm = tasksByBlock[blockKey] || [];
+    var warm = (tasksByBlock[blockKey] || []).filter(function(a){ return !(a.kidId==="kid1" && isWarmup(a)); });   // her handwriting moved to the end of the day (Mom, 30 Nov 2026)
     return launchOk && (!warm.length || tasksUnitsComplete(warm));
   }
   if(blockKey==="showTeach") return !!reflectionFor(kidId, iso);
@@ -5823,7 +5831,8 @@ function renderModeToggleRow(kidId){
 /* Mom's notes and flagged work, as a card. Shown on Today, on the Home screen, and on the "School is done" screen (24 Oct 2026: it only showed on Today, so a kid whose
    school time was over, or who stayed on Home, never saw it). Tapping a lesson opens it even after school time (noteOverride). */
 function kidNotesCard(kidId){
-  var noted = assignmentsFor(kidId, null).filter(function(x){ return x.reviewStatus==="flagged" || (x.noteUnread && x.reviewNote); });
+  /* Sent-back work is not on this card any more (Mom, 30 Nov 2026): it sits in today's list (sentBackCard) with its note. */
+  var noted = assignmentsFor(kidId, null).filter(function(x){ return x.reviewStatus!=="flagged" && x.noteUnread && x.reviewNote; });
   if(!noted.length) return null;
   var nc = document.createElement("div"); nc.className = "card"; nc.style.cssText = "margin-bottom:10px;border-color:var(--gold)";
   nc.innerHTML = '<div style="font-weight:800;margin-bottom:6px">💌 Mom left you a note on '+noted.length+' lesson'+(noted.length===1?"":"s")+'</div><div class="muted" style="font-size:12.5px;margin-bottom:6px">You still get credit for what you did. Open one to read the note and fix it if you want.</div>';
@@ -5834,6 +5843,31 @@ function kidNotesCard(kidId){
     nc.appendChild(b);
   });
   return nc;
+}
+/* Sent-back lessons in today's list, whatever day they were from, each with the note written under it. */
+function sentBackCard(kidId){
+  var back = assignmentsFor(kidId, null).filter(function(x){ return x.reviewStatus==="flagged"; });
+  if(!back.length) return null;
+  var mine = back.filter(function(x){ return !quizHelpHold(x); }).length;
+  var c = document.createElement("div"); c.className = "card sent-back"; c.style.cssText = "margin-bottom:10px;border-color:var(--coral)";
+  c.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">🔁 Fix '+(mine===1 ? "this one" : "these "+mine)+' and send '+(mine===1 ? "it" : "them")+' again</div>';
+  if(!mine) c.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">🙋 Waiting for a grown-up to help</div>';
+  back.forEach(function(a){
+    var row = taskRow(a);
+    var open = function(){ state.noteOverride = true; state.lessonDetailId = a.id; renderView(); };
+    row.querySelector(".check").onclick = open;   // ticking here must never undo the credit
+    row.querySelector(".check").classList.remove("done"); row.querySelector(".task-title").classList.remove("done");   // it still needs a fix, so it must not look finished
+    row.querySelector(".check").setAttribute("aria-label", "Open and fix");
+    row.querySelector(".task-body").onclick = open;
+    c.appendChild(row);
+    if(a.reviewNote){
+      var n = document.createElement("div"); n.className = "sent-back-note";
+      n.style.cssText = "margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--coral-soft);font-size:15px;line-height:1.5";
+      n.textContent = a.reviewNote;
+      c.appendChild(n);
+    }
+  });
+  return c;
 }
 function renderToday(){
   els.view.innerHTML = "";
@@ -5863,6 +5897,7 @@ function renderToday(){
 
   var sdSt = sdOn() ? planNow(kidId, new Date()) : null;
   if(sdSt && sdSt.sd && (sdSt.phase==="before" || sdSt.phase==="running")){ renderSharedToday(kidId, iso, sdSt); return; }   // shared timed day (build .12)
+  var sb2 = sentBackCard(kidId); if(sb2) els.view.appendChild(sb2);
   var kn = kidNotesCard(kidId); if(kn) els.view.appendChild(kn);
   var blocks = orderedBlocksFor(kidId);
   var listOn = isListMode(kidId);
@@ -6748,7 +6783,7 @@ function addForm(kidId, defaultDate){
    Replaces the old free-text "Daily Rhythm" time editor per feedback that it wasn't worth keeping
    as a separate, always-slightly-stale thing to hand-edit. */
 var BLOCK_SUGGESTED_TIME = {
-  morning:"9:30a", math:"9:45a", reading:"10:45a", project:"11:30a", sciSocial:"1:05p", faith:"2:00p"
+  morning:"9:30a", math:"9:35a", reading:"10:35a", project:"11:20a", sciSocial:"12:55p", faith:"1:50p"
 };
 function plannerCompactTask(a){
   var el = document.createElement("div");
@@ -8556,7 +8591,7 @@ function widgetPanelFor(a){
 function widgetPlace(card, node, a){
   var w = widgetSpecFor(a), head = null;
   if(w && w.under){
-    var lines = card.querySelectorAll(".mission-text > div"), i;
+    var lines = card.querySelectorAll(".mission-text > div, .mission-text > .mpg > div"), i;
     for(i = 0; i < lines.length; i++){ if(lines[i].textContent.trim() === w.under){ head = lines[i]; break; } }
   }
   if(!head){ card.appendChild(node); return; }
@@ -8624,7 +8659,20 @@ function mdSpeakable(text){
   }).join("\n");
 }
 /* Returns {html, prompts:[{key, blanks}]}. readOnly (Leader context) draws the boxes as blank lines. */
-function missionRender(text, readOnly, pic){   // pic: this lesson's drawn See It Done picture, if any
+/* One part of a mission at a time (30 Nov 2026, Mom: Ryan's pages were one long stretch). A new part starts at a bold heading line, once the part before it
+   has enough in it. Warnings, checks and "Mission complete" stay with what comes before, and a heading never splits from a warning box or table above it. */
+var MISSION_STAY = /^\*\*(If it fails|If it |One check|Watch|J\.A\.R\.V\.I\.S\. check|Mission complete|Mission:|Let's check|No )/i;
+function missionParts(lines){
+  var parts = [], cur = [], size = 0, last = "";
+  lines.forEach(function(l){
+    if(/^\*\*[^*]+\*\*/.test(l) && !MISSION_STAY.test(l) && size>=450 && !/^\s*[>|]/.test(last)){ parts.push(cur); cur = []; size = 0; }
+    cur.push(l); size += l.length;
+    if(l.trim()) last = l;
+  });
+  if(cur.length){ if(parts.length && size<200) parts[parts.length-1] = parts[parts.length-1].concat(cur); else parts.push(cur); }
+  return parts;
+}
+function missionRender(text, readOnly, pic, paged){   // pic: this lesson's drawn See It Done picture, if any
   var seen = Object.create(null), prompts = [];
   var boxCss = "font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:2px solid var(--gold);background:var(--card);color:var(--text);box-sizing:border-box";
   function notebook(raw){
@@ -8681,7 +8729,16 @@ function missionRender(text, readOnly, pic){   // pic: this lesson's drawn See I
     }
     return out;
   }
-  var html = parse(String(text||"").split("\n"));
+  var all = String(text||"").split("\n"), parts = (paged && !readOnly) ? missionParts(all) : [all];
+  var html = (parts.length<2 || (parts.length===2 && String(text).length<1800)) ? parse(all) : parts.map(function(p, i){ return '<div class="mpg" data-p="'+i+'">'+parse(p)+'</div>'; }).join("")+
+    '<div class="mpg-nav" style="margin-top:12px;border-top:2px solid var(--border);padding-top:10px">'+
+      '<div class="mpg-count" role="status" style="text-align:center;font-weight:700;font-size:13.5px;margin-bottom:8px"></div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between">'+
+        '<button type="button" class="mpg-back primary-btn" style="min-height:44px">◀ Back</button>'+
+        '<button type="button" class="mpg-next primary-btn" style="min-height:44px">Next ▶</button>'+
+      '</div>'+
+      '<div style="text-align:center;margin-top:8px"><button type="button" class="mpg-all reward-skip" style="opacity:1;font-size:12.5px;color:var(--text-dim)">Show the whole lesson</button></div>'+
+    '</div>';
   return {html:'<div class="mission-text" style="font-size:15px;line-height:1.55">'+html+'</div>', prompts:prompts};
 }
 /* What Mom reads in Leader: one line per box he filled in. */
@@ -9201,6 +9258,16 @@ function renderLessonDetail(){
         return true;
       });
     }
+    /* Mom, 30 Nov 2026: when the Your Turn page already shows the See It Done picture, there is no separate See It Done page.
+       The words stay in the lesson; they only show (on Your Turn) if the picture cannot load. */
+    var seeWords = "";
+    if(paged && remember && lessonPictureFor(a, "See It Done") && !lessonPictureFor(a, "Your Turn") && lines.some(function(l){ return /^Your Turn — /i.test(l); })){
+      lines = lines.filter(function(l){
+        var sm = l.match(/^See It Done — ([\s\S]*)$/i);
+        if(sm){ seeWords = sm[1]; return false; }
+        return true;
+      });
+    }
     lines.forEach(function(l){
       var b0 = out.length;
       oneLine(l);
@@ -9217,6 +9284,8 @@ function renderLessonDetail(){
         /* A worksheet page shows the picture again: its words say "like ... in the picture above", and she only sees one part at a time. */
         var again = (!lpic && remember && /^Your Turn/i.test(m[1])) ? lessonPictureFor(a, "See It Done") : null;
         if(again) out += lessonPictureHtml(again);
+        if(again && seeWords) out += '<div class="sid-words" style="display:none;border-left:5px solid #1d4ed8;padding:2px 0 2px 12px;margin-bottom:12px">'+
+          keepStepNumbers(seeWords.split(/(?<=[.!?])\s+/).filter(function(x){ return x.trim(); })).map(function(sn){ return '<div style="font-size:17px;line-height:1.65;margin-bottom:6px">'+escapeHtml(sn)+'</div>'; }).join("")+'</div>';
         var steps = /^Your Turn/i.test(m[1]) ? m[2].split(/\s*\b\d[.)]\s+/).filter(function(x){ return x.trim(); }) : null;
         if(pilot && !(steps && steps.length>1) && !/^Check Yourself/i.test(m[1])){
           out += '<div style="border-left:5px solid '+sec[2]+';padding:2px 0 2px 12px;margin-bottom:8px">'+
@@ -9268,7 +9337,7 @@ function renderLessonDetail(){
   var mission = isMissionLesson(a) && !!a.passage;
   var passageHtml = mission
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
-        '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage, false, lessonPictureFor(a, "See It Done")).html+'</div>'
+        '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage, false, lessonPictureFor(a, "See It Done"), a.kidId==="kid2" && !state.leaderMode).html+'</div>'
     : a.passage
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
         '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+
@@ -9316,10 +9385,10 @@ function renderLessonDetail(){
   }
 
   var flagHtml = a.reviewStatus==="flagged"
-    ? '<div id="flagBanner" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--coral-soft);color:var(--coral);font-weight:600;font-size:13.5px">🚩 Your leader flagged this — please take another look'+(a.reviewNote?': '+escapeHtml(a.reviewNote):'.')+'</div>'
+    ? '<div id="flagBanner" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--coral-soft);color:var(--coral);font-weight:600;font-size:13.5px">🔁 '+(quizHelpHold(a) ? 'Waiting for a grown-up to help' : 'Fix this and send it again')+(a.reviewNote?': '+escapeHtml(a.reviewNote):'.')+'</div>'
     : '<div id="flagBanner"></div>';
 
-  card.innerHTML = headHtml + passageHtml + videoHtml + '<div id="explainerSlot"></div>' + guideHtml + practiceHtml + materialsHtml + installHelpHtml + flagHtml;
+  card.innerHTML = headHtml + flagHtml + passageHtml + videoHtml + '<div id="explainerSlot"></div>' + guideHtml + practiceHtml + materialsHtml + installHelpHtml;
   var xcEl = explainerCardsEl(a), xcSlot = card.querySelector("#explainerSlot");
   if(xcEl && xcSlot) xcSlot.appendChild(xcEl);
   /* Anna's progress header: the star trail, the coach bubble and the rainbow meter all read the
@@ -9402,7 +9471,7 @@ function renderLessonDetail(){
       if(sCur<pgs.length-1){ sCur++; sShow(); stpNav.parentNode.scrollIntoView({behavior:"smooth", block:"start"}); }
       else { var after = stpNav.parentNode.nextElementSibling; if(after) after.scrollIntoView({behavior:"smooth", block:"start"}); }
     };
-    stpNav.querySelector(".stp-hear").onclick = function(){ var pc = pgs[sCur].cloneNode(true); Array.prototype.forEach.call(pc.querySelectorAll(".stepans-wrap,.swk-wrap,.photo-wrap,.lpic-wrap"), function(x){ x.remove(); }); speak(sAll ? (annaLook ? annaSpoken(a.passage) : a.passage) : pc.textContent); };
+    stpNav.querySelector(".stp-hear").onclick = function(){ var pc = pgs[sCur].cloneNode(true); Array.prototype.forEach.call(pc.querySelectorAll(".sid-words"), function(w){ if(w.style.display==="none") w.remove(); }); Array.prototype.forEach.call(pc.querySelectorAll(".stepans-wrap,.swk-wrap,.photo-wrap,.lpic-wrap"), function(x){ x.remove(); }); speak(sAll ? (annaLook ? annaSpoken(a.passage) : a.passage) : pc.textContent); };
     stpNav.querySelector(".stp-all").onclick = function(){ sAll = !sAll; sShow(); };
     stpNav.querySelector(".stp-stuck").onclick = function(){
       var hd = document.getElementById("lessonHelperDet");
@@ -9867,8 +9936,7 @@ function renderLessonDetail(){
             if(!isRetryAttempt && xpEligible && !quizPassed(correctCount, items.length)){
               retryBtn.style.display = "block";
             } else if(xpEligible && isRetryAttempt && correctCount===items.length){
-              grantMommaMoney(kidNow, 1);
-              toast("🌟 Aced the retry — +$1 Momma Money bonus!");
+              mmRetryBonus(kidNow, a.title);
             }
           });
         }
@@ -10038,7 +10106,7 @@ function renderLessonDetail(){
       if(fb && data.status!=="flagged"){ fb.innerHTML = ""; fb.removeAttribute("style"); }
       else if(fb){
         fb.style.cssText = "margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--coral-soft);color:var(--coral);font-weight:600;font-size:13.5px";
-        fb.textContent = "\uD83D\uDEA9 Your leader flagged this \u2014 please take another look"+(data.note ? ": "+data.note : ".");
+        fb.textContent = "\uD83D\uDD01 Fix this and send it again"+(data.note ? ": "+data.note : ".");
       }
       var lock = data.status==="approved" && !state.leaderUnlocked;
       nbSetLock(lock);
@@ -10106,6 +10174,27 @@ function renderLessonDetail(){
   renderBlocks();
 
   /* Notebook boxes: every keystroke is kept on this device, then saved to the lesson a moment later (and when the box loses focus). */
+  /* The mission's Back and Next buttons. His place is remembered on this device. */
+  (function wireMissionParts(){
+    var nav = card.querySelector(".mpg-nav");
+    if(!nav) return;
+    var pgs = Array.prototype.slice.call(card.querySelectorAll(".mpg")), key = "al_mpart_"+a.id, cur = 0, all = false;
+    try{ cur = Math.max(0, Math.min(parseInt(localStorage.getItem(key)||"0",10)||0, pgs.length-1)); }catch(e){}
+    var back = nav.querySelector(".mpg-back"), next = nav.querySelector(".mpg-next"), toggle = nav.querySelector(".mpg-all");
+    function show(){
+      pgs.forEach(function(pg, i){ pg.style.display = (all || i===cur) ? "" : "none"; });
+      nav.querySelector(".mpg-count").textContent = all ? "The whole lesson" : "Part "+(cur+1)+" of "+pgs.length;
+      back.style.visibility = (all || cur===0) ? "hidden" : "visible";
+      next.style.visibility = (all || cur===pgs.length-1) ? "hidden" : "visible";
+      toggle.textContent = all ? "Show one part at a time" : "Show the whole lesson";
+      try{ localStorage.setItem(key, String(cur)); }catch(e){}
+    }
+    function go(d){ cur = Math.max(0, Math.min(cur+d, pgs.length-1)); show(); pgs[cur].parentNode.scrollIntoView({behavior:"smooth", block:"start"}); }
+    back.onclick = function(){ go(-1); };
+    next.onclick = function(){ go(1); };
+    toggle.onclick = function(){ all = !all; show(); };
+    show();
+  })();
   (function wireNotebook(){
     var nbEls = Array.prototype.slice.call(card.querySelectorAll(".nb"));
     if(!nbEls.length) return;
@@ -10119,7 +10208,7 @@ function renderLessonDetail(){
     function answersNow(){ return (nbBlock()||{}).answers || {}; }
     /* Answers typed under a prompt that has since been reworded are shown, not hidden. */
     var older = document.createElement("div"); older.className = "nb-old muted"; older.style.cssText = "font-size:13px;white-space:pre-wrap;margin:8px 0";
-    nbEls[nbEls.length-1].parentNode.appendChild(older);
+    (nbEls[nbEls.length-1].closest(".mission-text") || nbEls[nbEls.length-1].parentNode).appendChild(older);
     nbShow = function(){   // after a save, show anything that came from another device (never in the box being typed in)
       var answers = answersNow(), old = {};
       Object.keys(answers).forEach(function(k){ if(!shown[k]) old[k] = answers[k]; });
@@ -11713,6 +11802,20 @@ function grantMommaMoney(kidId, amount){
   if(kidId===state.activeKid) renderXpBar();
 }
 
+/* The Quick Check retry bonus is sent to Momma Money (Mom, 30 Nov 2026). If it cannot be sent, it is counted in "To log on Momma Money" as before. */
+function mmRetryBonus(kidId, title){
+  var memberId = MM_MEMBERS[kidId];
+  var send = memberId ? sb.from("transactions").insert({
+    household_id: HOUSEHOLD_ID, member_id: memberId, type: "earn", amount: 1,
+    description: "Academy Log — Quick Check retry bonus: "+String(title||"").slice(0,80), status: "approved"
+  }).then(function(r){ if(r.error) throw r.error; }) : Promise.reject(new Error("no member"));
+  return send.then(function(){
+    if(kidId===state.activeKid) toast("🌟 Aced the retry! +$1 sent to Momma Money.");
+  }).catch(function(){
+    grantMommaMoney(kidId, 1);
+    if(kidId===state.activeKid) toast("🌟 Aced the retry! +$1 saved. Mom will add it to Momma Money.");
+  });
+}
 function cleanupMiniGame(){
   var mg = state.miniGame;
   if(mg){
@@ -29596,16 +29699,6 @@ function syncAnnaSsCh1(){
   try{ localStorage.setItem(flag, "1"); }catch(e){}
 }
 /* Handwriting is a short warm-up now: lessons already added (not done yet) get the warm-up note and a smaller XP. */
-function patchAnnaHandwritingWarmup(){
-  if(!db) return;
-  var note = "Warm-up: about 5 to 10 minutes, first thing, before your other lessons. Stop when the page is done.\n";
-  Object.keys(state.assignments).forEach(function(id){
-    var a = state.assignments[id];
-    if(a.kidId!=="kid1" || a.done || String(a.title).indexOf("Handwriting p. ")!==0 || String(a.passage||"").indexOf("Warm-up")===0) return;
-    var upd = {passage: note+(a.passage||""), xp:3};
-    Object.assign(a, upd); db.doc("assignments/"+id).update(upd);
-  });
-}
 /* Jack Hartmann's Place Value Song (a channel Mom approved) goes on Anna's place value teaching lessons that do not have a video yet. */
 function patchAnnaPlaceValueVideo(){
   if(!db) return;
@@ -30040,41 +30133,7 @@ function patchAnnaMathChecks(){
   });
   if(n) console.log("patchAnnaMathChecks: updated "+n+" lesson(s)");
 }
-/* Anna's handwriting lessons were one dense wall of text, and their first line had no "Label — " start, which turns off the heading and tick-box layout for the whole lesson.
-   This rewrites each unstarted one in short labeled sections using that day's own page, letters and heart words. */
-function handwritingShortPassage(title, old){
-  var m = /^Handwriting p\. (\d+): ([^(]*?)(?: \+ Heart Words \(([^)]*)\))?$/.exec(String(title).trim());
-  var pg = m ? m[1] : null, words = (m && m[3]) ? m[3].split(/\s*,\s*/) : [];
-  var hp = /Heart words, page (\d+)/.exec(String(old||""));
-  var steps = "1. "+(pg ? "Do page "+pg+" of your handwriting book." : "Do today's page of your handwriting book.")+" Trace first, then write on your own. 2. Put a star by your best letter.";
-  var n = 3;
-  if(words.length){
-    steps += " "+(n++)+". Open the Heart & Sight Words book"+(hp ? " to page "+hp[1] : "")+". Take your first word, "+words[0]+". Say it and tap its sounds."
-          +" "+(n++)+". Circle the tricky part. Cover the word and write it from memory. Check it and fix it if you need to."
-          +(words.length>1 ? " "+(n++)+". Do the same for "+words.slice(1).join(", ")+"." : "")
-          +" "+(n++)+". Say each word in a sentence out loud.";
-  }
-  return "Warm-up — 5 to 10 minutes, first thing, before your other lessons. Stop when the page is done.\n"
-    +"Gather first — your handwriting book"+(words.length ? ", your Heart & Sight Words book," : "")+" and a sharpened pencil.\n"
-    +"Here's the Idea — Good handwriting sits on the line, starts in the right place, and is easy to read. Slow and neat beats fast."
-    +(words.length ? " A heart word does not spell the way it sounds, so you learn its tricky part by heart." : "")+"\n"
-    +"Your Turn — "+steps+"\n"
-    +"Check Yourself — Do your letters sit on the line?"+(words.length ? " Can you write each heart word without looking?" : "")+"\n"
-    +"Show What You Know — Show Mom your best line of writing"+(words.length ? " and read her your heart words, one at a time" : "")+".";
-}
-function patchAnnaHandwritingShort(){
-  if(!db) return;
-  var n = 0;
-  Object.keys(state.assignments).forEach(function(id){
-    var a = state.assignments[id];
-    if(a.kidId!=="kid1" || a.done || hasWork(a) || !a.passage || String(a.title).indexOf("Handwriting p.")!==0) return;
-    if(a.passage.indexOf("Warm-up:")!==0 && a.passage.indexOf("Warm-up —")!==0) return;
-    var p = handwritingShortPassage(a.title, a.passage);
-    if(p===a.passage) return;
-    a.passage = p; db.doc("assignments/"+id).update({passage:p}); n++;
-  });
-  if(n) console.log("patchAnnaHandwritingShort: shortened "+n+" handwriting lesson(s)");
-}
+/* Handwriting lessons are written by hand now. The old patches that rewrote them to one generic text on every app open were removed 30 Nov 2026. */
 function patchAnnaHandwriting(){
   if(!db) return;
   Object.keys(state.assignments).forEach(function(id){
@@ -30387,7 +30446,7 @@ function lessonPictureFor(a, label){
 function lessonPictureHtml(p){
   return '<div class="lpic-wrap" style="margin:6px 0 12px">'+
     '<button type="button" class="lpic" aria-label="Make the picture bigger" style="display:block;width:100%;max-width:640px;padding:0;border:0;background:none;cursor:zoom-in">'+
-      '<img src="'+escapeHtml(p.src)+'" width="'+p.w+'" height="'+p.h+'" alt="'+escapeHtml(p.alt)+'" onerror="this.closest(\'.lpic-wrap\').style.display=\'none\'" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border)">'+
+      '<img src="'+escapeHtml(p.src)+'" width="'+p.w+'" height="'+p.h+'" alt="'+escapeHtml(p.alt)+'" onerror="var w=this.closest(\'.lpic-wrap\');w.style.display=\'none\';var n=w.nextElementSibling;if(n&&n.classList.contains(\'sid-words\'))n.style.display=\'block\'" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border)">'+
     '</button>'+
     '<div style="font-size:13px;color:var(--text-dim);margin-top:4px">\uD83D\uDD0D Tap the picture to make it bigger.</div>'+
   '</div>';
@@ -30801,7 +30860,7 @@ function runAutoMigrations(){
     patchRyanWorkbookTitles();
     patchBookCrossSubjects();
     if(!hold) syncAnnaSsCh1();
-    patchAnnaHandwritingWarmup();
+    
     if(!hold) autoAddRyanMcLab3();
     if(!hold) autoAddRyanVirtualPhones();
     if(!hold) autoAddRyanTabletAutopsy();
@@ -30813,7 +30872,7 @@ function runAutoMigrations(){
     patchAnnaApprovedVideos();
     patchStandardTags();
     patchSafetyUndo();
-    patchRyanLessonText(); patchStubLessons(); patchAnnaLessonText(); patchAnnaHandwriting(); if(!hold) patchAnnaMessCleanup(); if(!hold) patchAnnaSsOverdue(); patchRyanMathVideos(); if(!hold) patchSplitBigBookLessons(); patchRyanMicrobitGameOver(); if(!hold) patchRemoveRobotBuildStubs(); patchArchiveChallengeLessons(); patchAnnaHandwritingShort(); patchAnnaMathChecks(); patchCsStandards(); patchElaStandards(); patchSciStandards(); patchSsStandards(); if(!hold) autoAddAhgPenPal(); if(!hold) autoAddAhgFaith(); if(!hold) autoAddAhgFaithBadges(); if(!hold) autoAddAhgCivics(); if(!hold) autoAddRyanCivics(); if(!hold) patchAhgFaithSpread(); patchApprovedVideos(); patchAnnaCivicsQuizzes();
+    patchRyanLessonText(); patchStubLessons(); patchAnnaLessonText(); patchAnnaHandwriting(); if(!hold) patchAnnaMessCleanup(); if(!hold) patchAnnaSsOverdue(); patchRyanMathVideos(); if(!hold) patchSplitBigBookLessons(); patchRyanMicrobitGameOver(); if(!hold) patchRemoveRobotBuildStubs(); patchArchiveChallengeLessons();  patchAnnaMathChecks(); patchCsStandards(); patchElaStandards(); patchSciStandards(); patchSsStandards(); if(!hold) autoAddAhgPenPal(); if(!hold) autoAddAhgFaith(); if(!hold) autoAddAhgFaithBadges(); if(!hold) autoAddAhgCivics(); if(!hold) autoAddRyanCivics(); if(!hold) patchAhgFaithSpread(); patchApprovedVideos(); patchAnnaCivicsQuizzes();
     if(!hold) autoAddAnnaStuffieSchool();
     patchAnnaStuffieScripts();
     patchRyanGameDays();
@@ -31110,7 +31169,8 @@ function helperChatsCard(){
         return;
       }
       var groups = {}, order = [];
-      rows.slice().reverse().forEach(function(r){
+      /* A question and its answer are saved at the same instant, so the time alone can put the answer first (Mom, 30 Nov 2026): the kid's message goes first. */
+      rows.slice().sort(function(x, y){ return String(x.created_at||"").localeCompare(String(y.created_at||"")) || (x.role==="user" ? 0 : 1) - (y.role==="user" ? 0 : 1); }).forEach(function(r){
         var day = (r.created_at||"").slice(0,10);
         var key = r.kid_id+"|"+day+"|"+(r.assignment_title||"");
         if(!groups[key]){ groups[key] = {kid:r.kid_id, day:day, title:r.assignment_title||"(lesson)", msgs:[]}; order.push(key); }
@@ -38752,7 +38812,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-30.1";
+var APP_BUILD = "2026-11-30.2";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }

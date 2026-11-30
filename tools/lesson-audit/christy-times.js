@@ -26,10 +26,10 @@ const DAY = '2026-11-12';
 
   /* A. times and windows */
   let t = await html();
-  ok('paper shows the first window with its time', /9:30am to 9:45am<\/span> (Briefing|Morning Launch)/.test(t));
+  ok('paper shows the first window with its time', /9:30am to 9:35am<\/span> (Briefing|Morning Launch)/.test(t));
   ok('paper shows each kid\'s own block names (Machine Math, The Lab, Project)', t.includes('Machine Math') && t.includes('The Lab') && t.includes('Project'));
-  ok('paper shows the project hour 11:30am to 12:30pm', /11:30am to 12:30pm/.test(t));
-  ok('paper shows lunch 12:30pm to 1:05pm, the last block to 3:05pm, and no outside hour or Show and Teach', /12:30pm to 1:05pm/.test(t) && /3:05pm/.test(t) && !/Outside hour|Show (&amp;|&) Teach/.test(t));
+  ok('paper shows the project hour 11:20am to 12:20pm', /11:20am to 12:20pm/.test(t));
+  ok('paper shows lunch 12:20pm to 12:55pm, the last block to 2:55pm, and no outside hour or Show and Teach', /12:20pm to 12:55pm/.test(t) && /2:55pm/.test(t) && !/Outside hour|Show (&amp;|&) Teach/.test(t));
   ok('paper shows the Mom-check breaks', /Mom checks your work/.test(t));
   ['Anna Math game', 'Anna Reading time', 'Anna Faith story', 'Ryan Math practice', 'Ryan Reading apply', 'Ryan Project step one', 'Ryan Project step two'].forEach(x => {
     const c = t.split(x).length - 1; ok('lesson appears exactly once: ' + x, c === 1, String(c));
@@ -52,7 +52,7 @@ const DAY = '2026-11-12';
   await page.evaluate(() => { window.__fa.sd.sdSave({ off: true }); });
   await sleep(300);
   t = await html();
-  ok('shared day off: the old block-order paper (no 9:30am window lines)', !/9:30am to 9:45am/.test(t) && t.includes('Anna Math game'));
+  ok('shared day off: the old block-order paper (no 9:30am window lines)', !/9:30am to 9:35am/.test(t) && t.includes('Anna Math game'));
   await page.evaluate(() => { window.__fa.sd.sdSave({ off: false }); });
 
   /* D. nothing written */
