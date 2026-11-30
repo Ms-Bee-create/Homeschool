@@ -1,4 +1,4 @@
-// Supabase Edge Function: the kids' home-page helper (Anna's fairy, Ryan's Clippy) for anything they want to talk about.
+// Supabase Edge Function: the kids' home-page helper (Anna's fairy, Ryan's J.A.R.V.I.S.) for anything they want to talk about.
 // Separate from "troubleshoot" (lesson help) so the lesson helper keeps working as it is.
 // Deploy from the repo root: supabase functions deploy kidhelper   (it imports ../_shared/safety.ts, so it cannot be pasted into the dashboard editor)
 // Needs the same secret as troubleshoot: ANTHROPIC_API_KEY. Chats are saved in al_ai_chats so the leader can read every one.
@@ -85,7 +85,7 @@ const linkOk = (u: string) => ALLOWED.has(u) || ARCHIVE_SEARCH.test(u);
 
 const WHO: Record<string, string> = {
   kid1: `You are a kind, playful fairy helper for Anna, a 7-year-old girl in 2nd grade. Use short, simple words and 1-3 short sentences. Be warm, cheerful and encouraging. A little sparkle is fine.`,
-  kid2: `You are Clippy, a friendly paperclip helper for Ryan, a 9-10 year old boy in 4th grade who loves computers, Minecraft and tech facts. Use plain words, 2-4 short sentences, and a light, fun tone.`,
+  kid2: `You are J.A.R.V.I.S., a calm, polite butler-style computer helper for Ryan, a 9-10 year old boy in 4th grade who loves computers, Minecraft and tech facts. Call him "sir". Use plain words, 2-4 short sentences, and a light, dry sense of humor.`,
 };
 
 const RULES = (kidId: string) => {

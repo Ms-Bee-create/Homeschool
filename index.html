@@ -3831,6 +3831,75 @@ function renderWorld(){
   pk.onclick = function(){ worldHouseTool = "erase"; rerender(); }; pal.appendChild(pk);
 }
 
+/* ===== J.A.R.V.I.S. front screen for Ryan (29 Nov 2026) =====
+   A shell in front of the same calendar: it only reads today's lessons and opens them. Done marks and work are saved by the lesson page as before; nothing new is stored in the database.
+   It shows only on days that have mission lessons. "Show the whole app" goes back to the ordinary home for the rest of that day. */
+var JARVIS_ORDER = {briefing:0, math:2, manual:3, lab:4, game:4, research:5, faith:6, workshop:7, exhibit:7, tour:8};
+function jarvisLessons(iso){
+  var rank = function(a){ var r = own(JARVIS_ORDER, a.block); return r!=null ? r : isWarmup(a) ? 1 : a.subject==="Math" ? 2 : 4; };
+  return assignmentsFor("kid2", iso).sort(function(a,b){ return rank(a)-rank(b) || String(a.createdAt||"").localeCompare(String(b.createdAt||"")); });
+}
+function jarvisDay(){ var iso = todayISO(); return state.activeKid==="kid2" && !!missionDates("kid2")[iso] && jarvisLessons(iso).length>0; }
+function jarvisKey(what){ return "al_jarvis_"+what+"_"+todayISO(); }
+var jarvisMem = {};   // so the buttons still work when this device cannot store anything
+function jarvisGet(what){ var k = jarvisKey(what); return k in jarvisMem ? jarvisMem[k] : getSectionOverride(k)===true; }
+function jarvisSet(what, val){ var k = jarvisKey(what); jarvisMem[k] = val; setSectionOverride(k, val); }
+function jarvisHomeShows(){ return jarvisDay() && !jarvisGet("off"); }
+function jarvisButton(label, css, onTap){
+  var b = document.createElement("button"); b.type = "button";
+  b.style.cssText = "display:block;width:100%;font:inherit;cursor:pointer;border-radius:14px;"+css;
+  b.innerHTML = label; b.onclick = onTap; return b;
+}
+function renderJarvisHome(){
+  els.view.innerHTML = "";
+  var iso = todayISO(), list = jarvisLessons(iso);
+  var left = sdLeftOf(list), next = left.filter(function(a){ return !quizHelpHold(a); })[0] || null;
+  var hr = new Date().getHours();
+  var hello = (hr<12 ? "Good morning" : hr<17 ? "Good afternoon" : "Good evening")+", sir.";
+  var asked = jarvisGet("asked");
+
+  var hero = document.createElement("div");
+  hero.className = "jarvis-home";
+  hero.style.cssText = "background:#0b1220;color:#e0f2fe;border:2px solid #38bdf8;border-radius:18px;padding:20px 16px;text-align:center;margin-bottom:12px";
+  hero.innerHTML = '<div style="width:84px;height:84px;margin:0 auto 10px;border-radius:50%;border:3px solid #38bdf8;box-shadow:0 0 0 8px rgba(56,189,248,.18);display:flex;align-items:center;justify-content:center;font-size:34px;color:#7dd3fc">&#9673;</div>'+
+    '<div style="font-weight:800;letter-spacing:.18em;color:#7dd3fc;font-size:13px">J.A.R.V.I.S.</div>'+
+    '<div style="font-size:21px;font-weight:800;margin-top:6px">'+hello+'</div>'+
+    '<div style="margin-top:4px;font-size:15px">'+(!left.length ? "That is everything for today. Well done." : asked ? (left.length===1 ? "One mission left." : left.length+" missions left.")+" Pick any one. I suggest the glowing one." : "I am ready when you are.")+'</div>';
+  if(!asked) hero.appendChild(jarvisButton("What do we have today?", "margin-top:14px;padding:14px;border:none;background:#38bdf8;color:#04121f;font-size:17px;font-weight:800", function(){ jarvisSet("asked", true); renderView(); }));
+  els.view.appendChild(hero);
+  var pb = planBarEl("kid2"); if(pb) els.view.appendChild(pb);
+  var kn = kidNotesCard("kid2"); if(kn) els.view.appendChild(kn);
+  var j = journalEntryFor("kid2", iso);
+  if(!(j && j.launchMood && j.launchGoal)){
+    var ml = document.createElement("div"); ml.className = "card jarvis-launch"; ml.style.marginBottom = "10px";
+    ml.appendChild(renderMorningLaunch("kid2", iso)); els.view.appendChild(ml);
+  }
+
+  if(asked){
+    var open = function(id){ state.lessonDetailId = id; renderView(); window.scrollTo(0,0); };
+    list.forEach(function(a){
+      if(a.choiceGroup && !a.done && sdGroupDone(list, a)) return;
+      var back = a.reviewStatus==="flagged", done = a.done && !back;
+      var isNext = next && a.id===next.id;
+      var box = "margin-bottom:10px;padding:12px 14px;text-align:left;background:var(--paper);color:var(--text);border:2px solid "+(isNext ? "#38bdf8" : "var(--border)")+";"+(isNext ? "box-shadow:0 0 0 4px rgba(56,189,248,.25);" : "")+(done ? "opacity:.6;" : "");
+      var label = '<span style="display:block;font-size:12.5px" class="muted">'+(back ? "Needs another look" : done ? "&#9989; Done" : escapeHtml(a.subject))+'</span><span style="display:block;font-weight:800;font-size:16px">'+escapeHtml(a.title||"")+'</span>';
+      if(a.block!=="lab"){ els.view.appendChild(jarvisButton(label, box, function(){ open(a.id); })); return; }
+      var lab = document.createElement("div"); lab.className = "jarvis-doors"; lab.style.cssText = box+"border-radius:14px;";
+      lab.innerHTML = '<div style="font-size:12.5px" class="muted">'+(back ? "Needs another look" : done ? "&#9989; Done" : "The Lab")+'</div><div style="font-weight:800;font-size:16px;margin-bottom:8px">Choose your adventure</div>';
+      var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px";
+      row.appendChild(jarvisButton('<b>VM Lab</b><br><small>'+escapeHtml(a.title||"")+'</small>', "padding:12px 8px;border:2px solid #38bdf8;background:#0b1220;color:#e0f2fe", function(){ open(a.id); }));
+      var os = jarvisButton('<b>Ryan OS</b><br><small>Not open yet. You can build on it in your Workshop.</small>', "padding:12px 8px;border:2px dashed var(--border);background:var(--card);color:var(--text)", function(){});
+      os.disabled = true; os.style.cursor = "default";
+      row.appendChild(os); lab.appendChild(row); els.view.appendChild(lab);
+    });
+  }
+  var kh = kidHelperCard("kid2"); if(kh) els.view.appendChild(kh);
+  els.view.appendChild(jarvisButton("Show the whole app", "margin-top:6px;padding:10px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:13.5px", function(){ jarvisSet("off", true); renderView(); }));
+}
+function jarvisReturnButton(){
+  return jarvisButton("&#9673; Back to J.A.R.V.I.S.", "margin-bottom:10px;padding:12px;border:2px solid #38bdf8;background:#0b1220;color:#7dd3fc;font-weight:800", function(){ jarvisSet("off", false); goTab("home"); });
+}
+
 function renderHome(){
   els.view.innerHTML = "";
   var kid = state.activeKid, kd = kidData(kid), iso = todayISO(), anna = kid==="kid1";
@@ -3859,6 +3928,7 @@ function renderHome(){
   hero.className = "card hm-hero";
   hero.innerHTML = '<svg class="hm-pet" viewBox="0 0 230 190" aria-hidden="true">'+petArtCur()+'</svg>'+
     '<div class="hm-hello"><div class="hm-who">'+avatarHtml(kid, "hm-av")+'<h2 class="hm-greet">'+hello+', '+escapeHtml(kd.name||"friend")+'!</h2></div><div class="hm-bubble">'+escapeHtml(say)+'</div></div>';
+  if(jarvisDay()) els.view.appendChild(jarvisReturnButton());
   els.view.appendChild(hero);
   var pb = planBarEl(kid); if(pb) els.view.appendChild(pb);
   var knh = kidNotesCard(kid); if(knh) els.view.appendChild(knh);
@@ -4244,6 +4314,7 @@ function renderViewCore(){
   if(state.lessonDetailId!=null) return renderLessonDetail();
   if(state.mathGuideOpen) return renderMathGuide();
   if(state.leaderGuideOpen) return renderLeaderGuide();
+  if(state.tab==="home" && jarvisHomeShows()) return renderJarvisHome();
   if(state.tab==="home") return isFocusMode(state.activeKid) ? renderToday() : renderHome();
   if(state.tab==="today") return renderToday();
   if(state.tab==="week") return renderPlanner();
@@ -5769,6 +5840,7 @@ function renderToday(){
   var kidId = state.activeKid;
   var iso = todayISO();
   var focusOn = isFocusMode(kidId);
+  if((state.tab==="home" || isFocusMode(kidId)) && jarvisDay()) els.view.appendChild(jarvisReturnButton());
 
   var title = document.createElement("div");
   title.className = "section-title";
@@ -31406,7 +31478,7 @@ function goalIconHtml(g, full, size){
   return '<span style="font-size:'+size+'px;'+(full ? '' : 'filter:grayscale(1);opacity:.28')+'">'+escapeHtml(g.emoji)+'</span>';
 }
 /* "Meet your helper" intro videos (made in HeyGen, approved by Mom, hosted in this repo under videos/). Shows on each kid's Home until they tap "Got it". */
-/* Home helper: Anna's fairy and Ryan's Clippy on the home page, for anything the kid wants to talk about (a birthday card, a gift idea, a pen pal letter).
+/* Home helper: Anna's fairy and Ryan's J.A.R.V.I.S. on the home page, for anything the kid wants to talk about (a birthday card, a gift idea, a pen pal letter).
    Goes through the "kidhelper" Edge Function, which has the kid-safety rules. Every chat is saved for the leader (Helper chats card). The chat and the
    half-typed message live in state so a background redraw does not lose them. */
 /* The fairy's voice (30 Oct 2026). The browser's default voice sounds like a robot. Pick the nicest English voice this device has (Edge's "Natural" voices sound the most
@@ -31494,7 +31566,7 @@ function kidHelperCard(kidId){
   if(isDetailsOpen(key)) det.open = true;
   det.addEventListener("toggle", function(){ setDetailsOpen(key, det.open); });
   var sum = document.createElement("summary"); sum.style.cssText = "cursor:pointer;font-weight:700";
-  sum.textContent = isAnna ? "🧚 Ask your fairy anything" : "📎 Ask Clippy anything";
+  sum.textContent = isAnna ? "🧚 Ask your fairy anything" : "◉ Ask J.A.R.V.I.S. anything";
   det.appendChild(sum);
   var note = document.createElement("div"); note.className = "muted"; note.style.cssText = "font-size:12.5px;margin:8px 0";
   note.textContent = isAnna ? "I can help with a card, a gift idea, a letter to your pen pal, or something you are curious about. I am a computer helper, not a real person. Mom and Dad can read our chat!"
@@ -31555,6 +31627,7 @@ function kidHelperCard(kidId){
   return det;
 }
 function fairyIntroCard(kidId){
+  if(kidId!=="kid1") return null;   // Ryan's old welcome video names Clippy; his helper is J.A.R.V.I.S. now (29 Nov 2026)
   var isAnna = kidId!=="kid2";
   var key = isAnna ? "al_fairy_intro_seen" : "al_clippy_intro_seen";
   try{ if(localStorage.getItem(key)==="1") return null; }catch(e){}
@@ -38676,7 +38749,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-29.3";
+var APP_BUILD = "2026-11-29.4";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
