@@ -2621,7 +2621,7 @@ function sdHelpPanel(kidId, a){
     if(SR){
       var mic = document.createElement("button"); mic.type = "button"; mic.textContent = "🎤 Say it";
       mic.style.cssText = "min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer";
-      mic.onclick = function(){ try{ var r = new SR(); r.lang = "en-US"; r.onresult = function(e){ ta.value = (ta.value+" "+e.results[0][0].transcript).trim(); }; r.start(); }catch(e){} };
+      mic.onclick = function(){ try{ var r = new SR(); r.lang = "en-US"; r.onresult = function(e){ ta.value = (ta.value+" "+e.results[0][0].transcript).trim(); }; micListen(r); }catch(e){ micDone(); } };
       line.appendChild(mic);
     }
     var send = document.createElement("button"); send.type = "button"; send.textContent = "Send";
@@ -4084,7 +4084,7 @@ function makeRecorderButton(label, className, styleCss, onRecorded, fallback){
         b.textContent = "Saving…";
         onRecorded(blob, type, type.indexOf("mp4")>=0 ? "m4a" : "webm", function(){ b.textContent = label; });
       };
-      r.start(); b.textContent = "⏹ Tap when you are done";
+      micQuiet(); r.start(); b.textContent = "⏹ Tap when you are done";
     }).catch(function(){ toast("Couldn't open the microphone. Allow it in the browser, or ask a grown-up."); });
   };
   return b;
@@ -4140,7 +4140,7 @@ function loreMicButton(inp, onChange){
       };
       rec.onerror = function(){ toast("Couldn't hear that. Allow the microphone and try again, or type it."); };
       rec.onend = function(){ rec = null; b.textContent = "🎤"; b.style.background = ""; };
-      rec.start(); b.textContent = "⏹"; b.style.background = "var(--gold-soft)";
+      micListen(rec); b.textContent = "⏹"; b.style.background = "var(--gold-soft)";
     }catch(e){ rec = null; toast("Talking isn't available here. Type it instead."); }
   };
   return b;
@@ -4365,9 +4365,9 @@ function videoLinkHtml(video){
 /* Speaks text aloud via the Web Speech API so a kid can hear instructions read
    instead of/alongside reading them himself. Silently no-ops if unsupported. */
 function speak(text){
-  if(!window.speechSynthesis) return;
+  if(!window.speechSynthesis || window.__micOn) return;
   window.speechSynthesis.cancel();
-  var u = new SpeechSynthesisUtterance(text);
+  var u = new SpeechSynthesisUtterance(speakText(text));
   u.rate = 0.95;
   window.speechSynthesis.speak(u);
 }
@@ -9684,7 +9684,7 @@ function renderLessonDetail(){
     function hSpeak(t){
       if(state.lessonDetailId!==a.id || !document.getElementById("lessonHelperDet")) return;   // he has left this lesson
       if(isAnna){ fairySpeak(t); return; }
-      try{ if(window.speechSynthesis){ window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } }catch(e){}
+      try{ if(window.speechSynthesis && !window.__micOn){ window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(speakText(t))); } }catch(e){}
     }
     var hBug = null, hScore = null;
     state.bugScore = state.bugScore || {};
@@ -10342,7 +10342,7 @@ function renderLessonDetail(){
     if(!navigator.mediaDevices || !window.MediaRecorder){ toast("Recording isn't available here"); return; }
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
       if(nbLocked){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }   // approved while the microphone was being allowed
-      recorder = new MediaRecorder(stream); recChunks = [];
+      micQuiet(); recorder = new MediaRecorder(stream); recChunks = [];
       recorder.ondataavailable = function(e){ if(e.data && e.data.size) recChunks.push(e.data); };
       recorder.onstop = function(){
         stream.getTracks().forEach(function(t){ t.stop(); });
@@ -10598,8 +10598,8 @@ function renderLessonDetail(){
                 mic.textContent = "\uD83D\uDC42 Listening...";
                 r.onresult = function(ev){ inp.value = (inp.value ? inp.value+" " : "")+ev.results[0][0].transcript; fb.textContent = "Read it, then tap Save."; };
                 r.onend = r.onerror = function(){ mic.textContent = "\uD83C\uDFA4 Say it"; };
-                r.start();
-              }catch(e){ mic.textContent = "\uD83C\uDFA4 Say it"; fb.textContent = "The microphone is not working. Type your answer."; }
+                micListen(r);
+              }catch(e){ micDone(); mic.textContent = "\uD83C\uDFA4 Say it"; fb.textContent = "The microphone is not working. Type your answer."; }
             };
           }
           var help = document.createElement("button"); help.type = "button"; help.style.cssText = btnCss+";font-size:14px"; help.textContent = "\uD83D\uDE4B I need help";
@@ -10924,6 +10924,7 @@ function renderLeaderArea(){
   els.view.appendChild(familyGoalLeaderCard());
   els.view.appendChild(daysOffCard());
   els.view.appendChild(devicesCard());
+  els.view.appendChild(phoneAlertsCard());
   els.view.appendChild(helperChatsCard());
 
   /* Today's actual work (the review queue) comes first — that's what a leader checks daily.
@@ -31144,6 +31145,56 @@ function weekCheckCard(){
 /* restoreDatedCivics() was removed on 10 Nov 2026: the election-week civics lessons follow the weekly rhythm now, so nothing puts them back on a written date. */
 
 /* ---------- Leader: Helper chats (what Ryan asked the AI troubleshooter) ---------- */
+/* Phone alerts for flagged helper chats (Mom, 30 Nov 2026). Turned on per phone from this Leader card only. The push carries no words (supabase/functions/_shared/push.ts);
+   alerts-sw.js shows a fixed "please look" message. */
+var ALERT_PUBLIC_KEY = "BHxaaqZtuQNIMOaHWz9PK8hRd9xV8Kc5uMPnown7JJFvVS9Na98Aj8XeYI6QcVIi3nfVEd_naHnzu3nlOa-N2VI";
+function alertKeyBytes(s){ var b = atob(s.replace(/-/g,"+").replace(/_/g,"/")); var u = new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i] = b.charCodeAt(i); return u; }
+function alertsReg(){ return navigator.serviceWorker.register("alerts-sw.js").then(function(){ return navigator.serviceWorker.ready; }); }
+function phoneAlertsCard(){
+  var card = document.createElement("div"); card.className = "card"; card.style.marginBottom = "10px";
+  var head = document.createElement("div"); head.style.fontWeight = "700"; head.textContent = "🔔 Phone alerts";
+  var note = document.createElement("div"); note.className = "muted"; note.style.cssText = "font-size:13px;margin:6px 0";
+  note.textContent = "This phone buzzes when a helper chat is flagged, even with the app closed. The alert shows none of the chat. Turn it on only on a grown-up's phone.";
+  var status = document.createElement("div"); status.id = "alertStatus"; status.style.cssText = "font-size:13px;margin:6px 0;font-weight:700";
+  var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  function mk(id, label){ var b = document.createElement("button"); b.type = "button"; b.id = id; b.textContent = label; b.style.cssText = "min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer"; row.appendChild(b); return b; }
+  var on = mk("alertOn", "Turn on for this phone"), test = mk("alertTest", "Send a test"), off = mk("alertOff", "Turn off");
+  card.appendChild(head); card.appendChild(note); card.appendChild(status); card.appendChild(row);
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)){ status.textContent = "This browser cannot get alerts. Use Chrome on your phone."; row.style.display = "none"; return card; }
+  function show(isOn){ status.textContent = isOn ? "On for this phone." : "Off on this phone."; on.style.display = isOn ? "none" : ""; test.style.display = off.style.display = isOn ? "" : "none"; }
+  function current(){ return alertsReg().then(function(reg){ return reg.pushManager.getSubscription(); }); }
+  function save(sub){ return sb.from("al_push_subs").upsert({household_id: HOUSEHOLD_ID, endpoint: sub.endpoint}, {onConflict:"endpoint"}).then(function(res){ if(res && res.error) throw new Error(res.error.message || "not saved"); }); }
+  function fail(e){ status.textContent = "That did not work: " + ((e && e.message) || "try again") + "."; }
+  show(false);
+  if(Notification.permission === "granted"){ navigator.serviceWorker.getRegistration().then(function(r){ return r && r.pushManager.getSubscription(); }).then(function(s){ if(s) show(true); }).catch(function(){}); }
+  on.onclick = function(){
+    status.textContent = "Turning on…";
+    Notification.requestPermission().then(function(p){
+      if(p !== "granted") throw new Error("notifications are blocked for this site");
+      return alertsReg();
+    }).then(function(reg){
+      return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey: alertKeyBytes(ALERT_PUBLIC_KEY)}); });
+    }).then(function(s){ return save(s); }).then(function(){ show(true); }).catch(fail);
+  };
+  test.onclick = function(){
+    status.textContent = "Sending in about 12 seconds. Close the app now.";
+    current().then(function(s){ if(!s) throw new Error("turn alerts on first"); return save(s); })
+      .then(function(){ return sb.functions.invoke("troubleshoot", {body:{kidId:"kid1", mode:"testAlert"}}); })
+      .then(function(res){
+        if(res.error || !res.data || !res.data.ok) throw new Error("the helper could not send it");
+        if(!res.data.phones){ status.textContent = "No phone is saved yet. Turn alerts on again."; return; }
+        if(!res.data.sent) throw new Error("the phone service did not accept it");
+        status.textContent = "Sent. If it did not buzz, check this site's notifications on the phone.";
+      }).catch(fail);
+  };
+  off.onclick = function(){
+    current().then(function(s){
+      if(!s) return;
+      return sb.from("al_push_subs").delete().eq("endpoint", s.endpoint).then(function(){ return s.unsubscribe(); });
+    }).then(function(){ show(false); }).catch(fail);
+  };
+  return card;
+}
 function helperChatsCard(){
   var wrap = document.createElement("div");
   wrap.className = "card";
@@ -31558,9 +31609,9 @@ function fairyPick(){
 }
 function fairySpeak(t){
   try{
-    var ss = window.speechSynthesis; if(!ss) return;
+    var ss = window.speechSynthesis; if(!ss || window.__micOn) return;
     ss.cancel();
-    var u = new SpeechSynthesisUtterance(t), v = fairyPick();
+    var u = new SpeechSynthesisUtterance(speakText(t)), v = fairyPick();
     if(v){ u.voice = v; u.lang = v.lang; }
     u.pitch = (v && /Natural|Online/i.test(v.name)) ? 1.1 : 1.45; u.rate = 1.0;
     ss.speak(u);
@@ -31587,6 +31638,12 @@ function fairyVoiceRow(){
 /* Talk to a helper without it cutting in. The browser's one-shot listening ends at the first short pause, which sent Anna's message while she was still thinking
    (29 Oct 2026). This keeps listening, shows her words as she says them, and only sends after about 4 seconds of quiet (8 seconds before she starts).
    Tapping the button again sends right away. */
+/* The microphone must not hear the helper: what is read aloud was being typed back in as the child's own words. */
+function micQuiet(){ try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} }
+function micListen(r){ micQuiet(); window.__micOn = true; r.addEventListener ? r.addEventListener("end", micDone) : null; r.start(); }
+function micDone(){ window.__micOn = false; }
+/* Read-aloud skips emojis and stray stars, so they are never spoken as words. */
+function speakText(t){ return String(t||"").replace(/[\p{Extended_Pictographic}\u200d\ufe0f]|\*(?!\s*\d)|(?<!\d\s*)\*/gu, " ").replace(/\s+/g, " ").trim(); }
 function wireLongMic(mic, inp, onSend, onText){
   var SRl = window.SpeechRecognition || window.webkitSpeechRecognition;
   var live = null;
@@ -31598,7 +31655,7 @@ function wireLongMic(mic, inp, onSend, onText){
     function finish(){
       if(done) return; done = true; clearTimeout(timer); clearTimeout(hard); live = null;
       try{ r.stop(); }catch(e){}
-      mic.textContent = "\uD83C\uDFA4";
+      mic.textContent = "\uD83C\uDFA4"; window.__micOn = false;
       if(inp.value.trim()) onSend();
     }
     function bump(ms){ clearTimeout(timer); timer = setTimeout(finish, ms); }
@@ -31616,7 +31673,8 @@ function wireLongMic(mic, inp, onSend, onText){
     r.onerror = function(){ finish(); };
     r.onend = function(){ finish(); };
     live = {finish: finish};
-    try{ r.start(); mic.textContent = "\u23F9 Done"; bump(8000); }catch(e){ live = null; mic.textContent = "\uD83C\uDFA4"; }
+    micQuiet(); window.__micOn = true;
+    try{ r.start(); mic.textContent = "\u23F9 Done"; bump(8000); }catch(e){ live = null; window.__micOn = false; mic.textContent = "\uD83C\uDFA4"; }
   };
 }
 function kidHelperCard(kidId){
@@ -31668,7 +31726,7 @@ function kidHelperCard(kidId){
   det.appendChild(log); det.appendChild(row);
   function speak(t){
     if(isAnna){ fairySpeak(t); return; }
-    try{ if(window.speechSynthesis){ window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } }catch(e){}
+    try{ if(window.speechSynthesis && !window.__micOn){ window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(speakText(t))); } }catch(e){}
   }
   if(isAnna) det.appendChild(fairyVoiceRow());
   function ask(){
@@ -38812,7 +38870,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-11-30.2";
+var APP_BUILD = "2026-12-01.1";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }

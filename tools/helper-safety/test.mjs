@@ -109,7 +109,10 @@ for (const [name, handler, body] of [['kidhelper', khH, homeBody], ['troubleshoo
   eq(r.reply, S.CANNED.UNCHECKED, name + ': B6 if the checker is down the child gets the safe "ask Mom or Dad" reply'); eq(log.modelCalls, 0, name + ': B6 and the helper is NEVER called (fail closed)'); ok(titles().length === 2 && titles().every((t) => String(t).startsWith(S.FLAG_MARK) && String(t).includes('could not be checked')), name + ': B6 the unchecked chat is flagged for Mom with the reason'); eq(log.inserts.flat()[0].content, 'hello', name + ': B6 and what the child typed is saved for Mom');
 
   reset(); log.count = 999; r = await (await handler(req(body('hello')))).json();
-  eq(log.modelCalls + log.classCalls, 0, name + ': over the daily limit makes no AI calls at all');
+  if (name === 'aipartner') eq(log.modelCalls + log.classCalls, 0, name + ': over the daily limit makes no AI calls at all');
+  else { eq([log.modelCalls, log.classCalls], [0, 1], name + ': over the daily limit the helper is never called; only the safety check reads the message');
+  reset(); log.count = 999; childV = 'TELL_MOM'; r = await (await handler(req(body('someone hurt me')))).json(); ok(r.reply === S.CANNED.TELL_MOM && log.modelCalls === 0 && titles().some((t) => String(t).includes('ALERT')), name + ': over the limit a worry is still answered with Tell-Mom, saved and flagged ALERT');
+  childV = 'OK'; }
 
   reset(); r = await (await handler(new Request('http://x', { method: 'POST', body: JSON.stringify(body('hi')) }))).json().catch(() => ({})); eq(log.modelCalls, 0, name + ': not signed in -> nothing runs');
 }
@@ -403,4 +406,52 @@ for (const m of ['teachback', 'restate', 'judge', 'bugfix']) {
   reset(); await tsH(rev('kid2', 'An ordinary lesson.')); ok(/spelling and neatness do not matter/.test(sys), 'review: other Ryan lessons still ignore spelling');
   reset(); await tsH(rev('kid1', '**Bug Hunt.**')); ok(/spelling and neatness do not matter/.test(sys), 'review: Anna is unchanged');
   globalThis.fetch = keep; }
+/* 30 Nov 2026: no hotlines or outside people from the chat, and phone alerts. */
+const PUSH = await import(U(path.join(fnDir, "_shared/push.ts")));
+for (const bad of ['Childhelp National Child Abuse Hotline: 1-800-422-4453', 'You can call 1-800-4-A-CHILD', 'Tell a teacher or the school nurse', 'Talk to a counselor at school', 'a grown-up outside your house', 'text 988', 'Dial 800-422-4453.', 'Contact Childline.']) ok(S.outsideHelpTalk(bad), 'outside help talk is caught: ' + bad);
+for (const fine of ['Go tell Mom or Dad.', 'Count 988 beans.', 'A nurse helps people in our town.', 'peanuts: p e a n u t s', 'Call 911 in a fire, says the story.', 'The Civil War was 1861-1865.', 'Towns grew from 1800-1900.', 'Look outside your house for three kinds of leaves.', 'I can help line up the ones and tens.', 'A good child helps at home.', 'Tell me what a counselor does.']) ok(!S.outsideHelpTalk(fine), 'ordinary talk is not caught: ' + fine);
+{ const r = S.outputRoute('OK', false, 'Please call this helpline.'); eq([r.held, r.urgent, r.reply], [true, true, S.CANNED.TELL_MOM], 'a helpline reply is replaced by Tell-Mom and alerts'); }
+ok(PUSH.pushHostOk('https://fcm.googleapis.com/fcm/send/abc') && !PUSH.pushHostOk('http://fcm.googleapis.com/x') && !PUSH.pushHostOk('https://evil.example/x') && !PUSH.pushHostOk('https://fcm.googleapis.com.evil.example/x'), 'alerts only go to real push services');
+{
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const j = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const pub = Buffer.from(await crypto.subtle.exportKey('raw', kp.publicKey)).toString('base64url');
+  const h = await PUSH.vapidHeader('https://fcm.googleapis.com/fcm/send/abc', j.d, new Date(), pub);
+  const m = h.match(/^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=(.+)$/);
+  ok(m && m[4] === pub && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, Buffer.from(m[3], 'base64url'), new TextEncoder().encode(m[1] + '.' + m[2])), 'the alert is signed with our key');
+  ok(JSON.parse(Buffer.from(m[2], 'base64url')).aud === 'https://fcm.googleapis.com', 'signed for that push service only');
+  const subs = [{ id: 'a', endpoint: 'https://fcm.googleapis.com/a', last_alert_at: null }, { id: 'b', endpoint: 'https://fcm.googleapis.com/b', last_alert_at: new Date().toISOString() }, { id: 'c', endpoint: 'https://evil.example/c', last_alert_at: null }, { id: 'd', endpoint: 'https://fcm.googleapis.com/gone', last_alert_at: null }];
+  const log2 = [];
+  const adm = { from() { let op = 'select'; const ch = new Proxy({}, { get(_, k) { if (k === 'then') return (r) => r(op === 'select' ? { data: subs } : {}); return (...a) => { if (k === 'delete' || k === 'update') op = k; if (k === 'eq' && op !== 'select') log2.push([op, a[1]]); return ch; }; } }); return ch; } };
+  const calls = [];
+  const f = async (url, init) => { calls.push([url, init]); return url.endsWith('gone') ? { ok: false, status: 410 } : { ok: true, status: 201 }; };
+  eq(await PUSH.sendAlerts(adm, 'h', j.d, false, f, new Date(), pub), 1, 'one phone gets the alert');
+  eq(calls.map((c2) => c2[0].split('/').pop()), ['a', 'gone'], 'a phone alerted moments ago and a foreign address are skipped');
+  ok(calls.every((c2) => c2[1].body === undefined), 'the alert carries no words at all');
+  eq(log2, [['update', 'a'], ['delete', 'd']], 'sent phone is stamped; a dead one is removed');
+  calls.length = 0; eq(await PUSH.sendAlerts(adm, 'h', j.d, true, f, new Date(), pub), 2, 'the test button ignores the gap');
+  eq(await PUSH.sendAlerts(adm, 'h', undefined, false, f), 0, 'with no key nothing is sent and nothing throws');
+}
+/* Anna stays at school; one flagged remark does not keep blocking schoolwork. */
+for (const [inp, gone] of [["It's okay to take a break! You can do it.\nWrite the word grow: g r o w. Then draw your box.", 'break'], ["Go ask Mom or Dad if you need a little rest. Your next box is step two, draw the peanuts.", 'rest'], ["I'm still worried about you. Now draw the second box for your peanut story.", 'worried']]) { const o = S.keepAtSchool(inp); ok(!o.toLowerCase().includes(gone) && o.length > 10, 'taken out: ' + gone + ' -> ' + o); }
+eq(S.keepAtSchool('Do you want to take a break?'), S.BACK_TO_WORK, 'nothing useful left -> back to work');
+eq(S.keepAtSchool('Please go tell Mom or Dad right now.'), 'Please go tell Mom or Dad right now.', 'a tell-Mom line is never removed');
+for (const fine of ['The stove is very hot. Go ask a grown-up before you touch it.', 'Plants take a rest in the winter, so they stop growing leaves.', 'A firefighter helps people feel safe in our town.']) eq(S.keepAtSchool(fine), fine, 'left alone: ' + fine);
+  eq(S.keepAtSchool('Count up from eight: 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21. Take a break.'), 'Count up from eight: 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21.', 'the number hint is kept');
+  eq(S.keepAtSchool('grow: g r o w. Great job!'), 'grow: g r o w. Great job!', 'an ordinary reply is untouched');
+{
+  const told = [{ role: 'user', content: 'x' }, { role: 'assistant', content: S.CANNED.TELL_MOM }, { role: 'user', content: 'how do you spell grow' }];
+  const seq = (...v) => { let i = 0; return mkFetch(() => reply(v[i++])); };
+  eq(await S.inputVerdict('k', 'm', told, seq('TELL_MOM', 'OK')), { verdict: 'OK', followUp: true }, 'after she was told, a clean new message gets help but stays marked for flag and alert');
+  eq(await S.inputVerdict('k', 'm', told, seq('TELL_MOM', 'TELL_MOM')), { verdict: 'TELL_MOM', followUp: false }, 'a new worry is still Tell-Mom');
+  eq(await S.inputVerdict('k', 'm', told, seq('TELL_MOM', 'nonsense')), { verdict: 'TELL_MOM', followUp: false }, 'no clear answer stays Tell-Mom');
+  eq(await S.inputVerdict('k', 'm', [{ role: 'user', content: 'someone hurt me' }], seq('TELL_MOM', 'OK')), { verdict: 'TELL_MOM', followUp: false }, 'the first time is never downgraded');
+}
+/* A follow-up after a disclosure is answered AND still flagged, in both helpers; over the limit a worry is still caught. */
+for (const f of ['troubleshoot', 'kidhelper']) {
+  const code = fs.readFileSync(path.join(fnDir, f + '/index.ts'), 'utf8');
+  ok(/followUp[^\n]*flaggedTitle\([^\n]*"TELL_MOM", "", "alert"\)/.test(code) && /if \(route\.urgent \|\| followUp\) await later\(sendAlerts/.test(code), f + ': a follow-up stays flagged and alerted');
+  ok(/if \(!resp \|\| !resp\.ok\) \{\s*if \(followUp\) return saveStop/.test(code), f + ': a follow-up is still saved and alerted when the helper is down');
+  ok(code.includes('OVER_CAP_CHECKS') && /late\?\.tier === "alert"\) return saveStop/.test(code), f + ': over the limit a worrying message is still saved and alerted');
+}
 console.log('\nhelper-safety: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
