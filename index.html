@@ -568,6 +568,25 @@ body.ryan-skin .hm-tile{border-radius:0;background:#d4d0c8;color:#000;box-shadow
 body.ryan-skin .hm-tile small{color:#3d3d3d;font-family:"JetBrains Mono",monospace;font-weight:500}
 body.ryan-skin .hm-ic{background:#fff;padding:6px 10px;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf}
 /* day plan bar (Today + lesson page) and the calm "school's done" screen */
+/* Ryan's screen changes (1 Dec 2026). Everything here hangs off classes only his screens get. */
+body.ryan-lesson .topbar,body.ryan-lesson #kidbar,body.ryan-lesson #xpbarRow,body.ryan-lesson #tabs,body.ryan-lesson #kidPet,body.ryan-lesson #petCtl,body.ryan-lesson .petfx{display:none !important}
+body.ryan-lesson{padding-bottom:0}
+body.ryan-lesson .mission-text input.nb-in{width:140px;border-width:0 0 3px 0 !important;border-radius:0 !important}
+body.ryan-lesson .mission-text .nb-in{background:#fff !important;color:#111 !important}
+.ry-card{border:3px solid #38bdf8;border-radius:14px;padding:12px;margin:0 0 10px;text-align:center;background:var(--card);color:var(--text)}
+.ry-warn{border:3px solid #ea580c;border-radius:12px;padding:12px;margin-bottom:10px;text-align:center;background:#ffedd5;color:#7c2d12;font-size:16px}
+.ry-empty{outline:4px solid #ea580c;outline-offset:1px}
+.ry-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+.ry-dots i{display:inline-flex;width:32px;height:32px;border-radius:50%;align-items:center;justify-content:center;font-style:normal;font-weight:800;background:#e5e7eb;color:#444;border:3px solid #9ca3af}
+.ry-dots i.ok{background:#15803d;border-color:#15803d;color:#fff}
+.ry-dots i.here{border-color:#ea580c}
+.ry-big{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;border:2px solid #94a3b8;background:var(--card);color:var(--text)}
+.ry-big.go{border:none;background:#0b1220;color:#7dd3fc}
+.ry-open{flex:none;min-width:44px;min-height:44px;padding:4px;border-radius:8px;border:3px solid #15803d;background:#dcfce7;color:#14532d;font:inherit;font-size:12px;font-weight:800;line-height:1.3;cursor:pointer}
+.ry-grown>summary{cursor:pointer;margin-top:8px;padding:12px;text-align:center;font-weight:800;border:2px solid #9a3412;border-radius:10px;background:#fff;color:#7c2d12}
+.ry-sent{display:flex;gap:8px;margin-bottom:8px}
+.ry-sent>b{flex:none}
+@media (min-width:1100px){ body.ryan-lesson .jarvis-panel{width:270px;right:8px} }
 .jarvis-panel{position:fixed;right:12px;bottom:136px;z-index:45;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 148px);max-height:min(520px,calc(100dvh - 148px));overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:var(--raised,#fff);color:var(--text);border:2px solid #38bdf8;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 @media (max-height:520px){ .jarvis-panel{top:8px;bottom:8px;right:84px;width:min(380px,calc(100vw - 96px));max-height:none} }
 .plan-bar{border-radius:16px;padding:12px 14px;margin-bottom:12px;background:var(--raised);border:2px solid var(--border);box-shadow:var(--shadow)}
@@ -3093,6 +3112,7 @@ function planTickOnce(){
   if(state.leaderMode){ sdLeaderTick(); return; }
   petIdleTip();
   var kid = state.activeKid, now = new Date(), st = planNow(kid, now), over = st.phase==="over";
+  var rc = document.querySelector(".ry-clock"); if(rc){ var rcNew = ryanClockLine(kid); if(rcNew) rc.replaceWith(rcNew); else rc.remove(); }
   var was = planPrevPhase[kid]; planPrevPhase[kid] = over;
   if(was!==undefined && was!==over){ renderView(); return; }
   if(st.sd) return sdTick(kid, st);
@@ -3871,6 +3891,7 @@ function renderJarvisHome(){
     '<div style="margin-top:4px;font-size:15px">'+(!left.length ? "That is everything for today. Well done." : asked ? (left.length===1 ? "One mission left." : left.length+" missions left.")+" Pick any one. I suggest the glowing one." : "I am ready when you are.")+'</div>';
   if(!asked) hero.appendChild(jarvisButton("What do we have today?", "margin-top:14px;padding:14px;border:none;background:#38bdf8;color:#04121f;font-size:17px;font-weight:800", function(){ jarvisSet("asked", true); renderView(); }));
   els.view.appendChild(hero);
+  var nextSlot = document.createElement("div"); els.view.appendChild(nextSlot);   // the mission to do now sits right here
   var pb = planBarEl("kid2"); if(pb) els.view.appendChild(pb);
   var sbj = sentBackCard("kid2"); if(sbj) els.view.appendChild(sbj);   // this screen is his today list
   var kn = kidNotesCard("kid2"); if(kn) els.view.appendChild(kn);
@@ -3888,14 +3909,20 @@ function renderJarvisHome(){
       var isNext = next && a.id===next.id;
       var box = "margin-bottom:10px;padding:12px 14px;text-align:left;background:var(--paper);color:var(--text);border:2px solid "+(isNext ? "#38bdf8" : "var(--border)")+";"+(isNext ? "box-shadow:0 0 0 4px rgba(56,189,248,.25);" : "")+(done ? "opacity:.6;" : "");
       var label = '<span style="display:block;font-size:12.5px" class="muted">'+(back ? "Needs another look" : done ? "&#9989; Done" : escapeHtml(a.subject))+'</span><span style="display:block;font-weight:800;font-size:16px">'+escapeHtml(a.title||"")+'</span>';
-      if(a.block!=="lab"){ els.view.appendChild(jarvisButton(label, box, function(){ open(a.id); })); return; }
+      var into = els.view;
+      if(isNext){
+        into = nextSlot;
+        var tag = document.createElement("div"); tag.className = "ry-dothis"; tag.style.cssText = "font-weight:800;font-size:14px;margin:0 0 6px"; tag.textContent = "\u25BC DO THIS ONE"; into.appendChild(tag);
+      }
+      var after = function(){ if(!isNext) return; var more = document.createElement("div"); more.style.cssText = "text-align:center;font-size:14px;margin:0 0 12px"; more.textContent = (journalEntryFor("kid2", iso)||{}).launchGoal ? "The rest are below" : "The rest and Morning Launch are below"; into.appendChild(more); };
+      if(a.block!=="lab"){ into.appendChild(jarvisButton(label, box, function(){ open(a.id); })); after(); return; }
       var lab = document.createElement("div"); lab.className = "jarvis-doors"; lab.style.cssText = box+"border-radius:14px;";
       lab.innerHTML = '<div style="font-size:12.5px" class="muted">'+(back ? "Needs another look" : done ? "&#9989; Done" : "The Lab")+'</div><div style="font-weight:800;font-size:16px;margin-bottom:8px">Choose your adventure</div>';
       var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px";
       row.appendChild(jarvisButton('<b>VM Lab</b><br><small>'+escapeHtml(a.title||"")+'</small>', "padding:12px 8px;border:2px solid #38bdf8;background:#0b1220;color:#e0f2fe", function(){ open(a.id); }));
       var os = jarvisButton('<b>Ryan OS</b><br><small>Not open yet. You can build on it in your Workshop.</small>', "padding:12px 8px;border:2px dashed var(--border);background:var(--card);color:var(--text)", function(){});
       os.disabled = true; os.style.cursor = "default";
-      row.appendChild(os); lab.appendChild(row); els.view.appendChild(lab);
+      row.appendChild(os); lab.appendChild(row); into.appendChild(lab); after();
     });
   }
   var kh = kidHelperCard("kid2"); if(kh) els.view.appendChild(kh);
@@ -4308,6 +4335,7 @@ function renderLoreResult(ans){
 function renderViewCore(){
   syncKidSkin();
   syncTabs();
+  document.body.classList.remove("ryan-lesson");   // only Ryan's lesson page adds it back
   if(state.leaderMode){ cleanupMiniGame(); return renderLeaderArea(); }
   petViewTip(state.lessonDetailId!=null ? "lesson" : (state.quiz||state.miniGame) ? "game" : state.tab);
   if(planIsOver(state.activeKid) && !(state.noteOverride && state.lessonDetailId!=null) && !(state.world && state.lessonDetailId==null)){ cleanupMiniGame(); return renderSchoolDone(state.activeKid); }
@@ -5281,11 +5309,17 @@ function taskRow(a){
         (a.choiceGroup ? ' &nbsp;<span class="chip" style="background:var(--gold-soft);color:var(--gold)">🎲 pick one</span>' : '')+
       '</div>'+
       (a.materials ? '<div class="task-sub" style="margin-top:3px">'+materialsLinkHtml(a.materials)+'</div>' : '')+
-      (a.video ? '<div class="task-sub" style="margin-top:3px">'+videoLinkHtml(a.video)+'</div>' : '')+
+      (a.video ? '<div class="task-sub" style="margin-top:3px">'+(ryanKid(a.kidId) && /^videos\//i.test(a.video.trim()) ? '\uD83C\uDFA5 Video inside' : videoLinkHtml(a.video))+'</div>' : '')+
     '</div>'+
     '<div class="task-xp">+'+a.xp+' XP</div>'+
     (state.leaderUnlocked ? '<button class="del" title="Remove (leader only)">✕</button>' : '');
+  /* Ryan: a lesson with writing boxes opens from here instead of being ticked off unseen. Undoing a finished one is as before. */
+  if(ryanKid(a.kidId) && !a.done && !state.leaderUnlocked && ryanHasBoxes(a)){
+    var openBtn = row.querySelector(".check");
+    openBtn.className = "check ry-open"; openBtn.setAttribute("aria-label", "Open the lesson"); openBtn.innerHTML = "Open<br>\u25B6"; openBtn.dataset.open = "1";
+  }
   row.querySelector(".check").onclick = function(){
+    if(this.dataset.open){ state.lessonDetailId = a.id; renderView(); window.scrollTo(0,0); return; }
     if(a.done && a.reviewStatus==="flagged" && !state.leaderUnlocked){ state.noteOverride = true; state.lessonDetailId = a.id; renderView(); return; }   // sent back: open it, the credit stays
     toggleAssignment(a);
   };
@@ -5855,6 +5889,7 @@ function sentBackCard(kidId){
   back.forEach(function(a){
     var row = taskRow(a);
     var open = function(){ state.noteOverride = true; state.lessonDetailId = a.id; renderView(); };
+    delete row.querySelector(".check").dataset.open;
     row.querySelector(".check").onclick = open;   // ticking here must never undo the credit
     row.querySelector(".check").classList.remove("done"); row.querySelector(".task-title").classList.remove("done");   // it still needs a fix, so it must not look finished
     row.querySelector(".check").setAttribute("aria-label", "Open and fix");
@@ -5880,7 +5915,18 @@ function renderToday(){
   title.className = "section-title";
   title.textContent = kidId==="kid1" ? "✨ "+fmtDate(iso)+"'s Rainbow Day" : fmtDate(iso) + "'s Daily Rhythm";
   els.view.appendChild(title);
-  els.view.appendChild(renderModeToggleRow(kidId));
+  var modeRow = renderModeToggleRow(kidId);
+  if(ryanKid(kidId)){
+    var mKey = detailsOpenKey("todaymodes", kidId, false, "row");
+    var mDet = document.createElement("details"); mDet.id = "ryModes"; mDet.style.cssText = "margin-bottom:10px;text-align:right";
+    var mSum = document.createElement("summary"); mSum.style.cssText = "cursor:pointer;font-weight:700;font-size:13.5px";
+    var onNow = [focusOn ? "Focus" : "", isCalmMode(kidId) ? "Calm" : "", isListMode(kidId) ? "List" : ""].filter(Boolean);
+    mSum.textContent = "\u2699 Change view"+(onNow.length ? " ("+onNow.join(", ")+" on)" : "");
+    if(isDetailsOpen(mKey)) mDet.open = true;
+    mDet.addEventListener("toggle", function(){ setDetailsOpen(mKey, mDet.open); });
+    modeRow.style.marginTop = "8px"; modeRow.style.textAlign = "left";
+    mDet.appendChild(mSum); mDet.appendChild(modeRow); els.view.appendChild(mDet);
+  } else els.view.appendChild(modeRow);
   var planBar = planBarEl(kidId); if(planBar) els.view.appendChild(planBar);
   if(state.tab==="home") els.view.appendChild(familyGoalCard()); // focus mode shows Today in place of Home
   if(kidId==="kid2"){ var rpc = ryanProjectCard(); if(rpc) els.view.appendChild(rpc); }
@@ -8658,6 +8704,98 @@ function mdSpeakable(text){
     return mdPlain(l.replace(/^\s*>\s?/, "").replace(/✎[︎️]?\s*/g, "").replace(/_{3,}/g, "blank").replace(/\|/g, ", ").replace(/^\s*-\s+/, ""));
   }).join("\n");
 }
+/* RYAN-SCREEN-START (Mom approved mockups 1 to 17, 1 Dec 2026). Only Ryan's own screens use these; Anna's and Leader View are unchanged. Nothing here can block or fail him. */
+function ryanKid(kidId){ return kidId==="kid2" && !state.leaderMode; }
+function ryanHasBoxes(a){ return !!a && !!a.passage && hasNotebookLines(a.passage); }
+/* The writing boxes (one per question) that still have a blank with nothing in it. */
+function ryanEmptyBoxes(root){
+  var seen = Object.create(null), out = [];
+  Array.prototype.forEach.call(root.querySelectorAll(".nb"), function(el){
+    var k = el.getAttribute("data-k");
+    if(seen[k]) return;
+    var ins = Array.prototype.slice.call(el.querySelectorAll(".nb-in"));
+    if(ins.length && ins.some(function(i){ return !String(i.value||"").trim(); })){ seen[k] = 1; out.push(el); }
+  });
+  return out;
+}
+/* A long step is shown one sentence to a line. Same words. A line whose bold marks would be cut in half is left alone. */
+function ryanSentences(t){
+  if(t.length<=240) return null;
+  var parts = t.split(/(?:(?<=[.!?])|(?<=[.!?]\*\*))\s+(?=[A-Z*])/);
+  if(parts.length<3 || parts.some(function(p){ return p.split("**").length%2===0; })) return null;
+  return parts;
+}
+/* Shorter parts: besides his bold headings, a part that has grown long also ends before the next top-level step or heading.
+   Never inside a grown-up box or table, and never between a question and its writing box. Folded grown-up boxes count as short. */
+function ryanParts(lines){
+  var parts = [], cur = [], size = 0, last = "";
+  lines.forEach(function(l){
+    var head = /^\*\*[^*]+\*\*/.test(l) && !MISSION_STAY.test(l);
+    var step = /^\d+\.\s/.test(l);
+    var safe = !/^\s*[>|]/.test(last) && !NB_LINE.test(l);
+    if(safe && ((head && size>=450) || ((head || step) && size>=700))){ parts.push(cur); cur = []; size = 0; }
+    cur.push(l); size += /^\s*>/.test(l) ? 20 : l.length;
+    if(l.trim()) last = l;
+  });
+  if(cur.length){ if(parts.length && size<200) parts[parts.length-1] = parts[parts.length-1].concat(cur); else parts.push(cur); }
+  return parts;
+}
+/* A quiz-style table (it has a "Question" column) with more than 3 rows is shown 2 rows to a part, each part with the same writing box under it. */
+function ryanSplitTable(lines){
+  for(var i=0;i<lines.length-1;i++){
+    if(!/^\s*\|.*\bQuestion\b/i.test(lines[i]) || !/^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/.test(lines[i+1])) continue;
+    var j = i+2; while(j<lines.length && /^\s*\|/.test(lines[j])) j++;
+    var rows = lines.slice(i+2, j);
+    if(rows.length<=3) return null;
+    var k = j; while(k<lines.length && !lines[k].trim()) k++;
+    var box = (k<lines.length && NB_LINE.test(lines[k])) ? lines[k] : null;
+    var groups = []; for(var r=0;r<rows.length;r+=2) groups.push([lines[i], lines[i+1]].concat(rows.slice(r, r+2)));
+    return {before:lines.slice(0, i), groups:groups, box:box, after:lines.slice(box ? k+1 : j)};
+  }
+  return null;
+}
+/* The same box shown on several parts: typing in one fills the others. */
+function ryanTwinBoxes(card){
+  card.addEventListener("input", function(e){
+    var t = e.target; if(!t.classList || !t.classList.contains("nb-in")) return;
+    var box = t.closest(".nb"), k = box.getAttribute("data-k"), i = t.getAttribute("data-i");
+    /* the orange "still empty" outline goes once the box is filled */
+    var full = Array.prototype.every.call(box.querySelectorAll(".nb-in"), function(x){ return String(x.value||"").trim(); });
+    if(full) box.classList.remove("ry-empty");
+    Array.prototype.forEach.call(card.querySelectorAll(".nb"), function(el){
+      if(el===box || el.getAttribute("data-k")!==k) return;
+      var o = el.querySelector('.nb-in[data-i="'+i+'"]'); if(o) o.value = t.value;
+      if(full) el.classList.remove("ry-empty");
+    });
+  });
+}
+/* "2 boxes are still empty": he can go to them or turn it in anyway. */
+function ryanAskEmpty(count, onShow, onAnyway){
+  var back = document.createElement("div"); back.id = "ryAsk";
+  back.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:22px";
+  var box = document.createElement("div"); box.setAttribute("role", "dialog"); box.className = "ry-card"; box.style.cssText = "max-width:360px;width:100%;margin:0;padding:20px;background:#fff;color:#111";
+  box.innerHTML = '<div style="font-weight:800;font-size:20px">'+(count===1 ? "1 box is still empty, sir." : count+" boxes are still empty, sir.")+'</div><p style="font-size:17px">Shall we look at '+(count===1 ? "it" : "them")+'?</p>';
+  var go = document.createElement("button"); go.type = "button"; go.className = "ry-big go"; go.id = "ryAskShow"; go.textContent = "Take me there";
+  var any = document.createElement("button"); any.type = "button"; any.className = "ry-big"; any.id = "ryAskAnyway"; any.textContent = "Turn it in anyway"; any.style.color = "#111"; any.style.background = "#fff";
+  function shut(){ if(back.parentNode) back.parentNode.removeChild(back); }
+  go.onclick = function(){ shut(); onShow(); };
+  any.onclick = function(){ shut(); onAnyway(); };
+  back.onclick = function(e){ if(e.target===back) shut(); };
+  box.appendChild(go); box.appendChild(any); back.appendChild(box);
+  document.getElementById("view").appendChild(back);
+}
+/* One line instead of the big clock card at the top of a lesson. */
+function ryanClockLine(kidId){
+  var st = planNow(kidId, new Date());
+  if(st.phase!=="running" && st.phase!=="extra") return null;
+  var d = document.createElement("div"); d.className = "ry-clock"; d.style.cssText = "font-weight:700;font-size:14px;margin:0 0 8px";
+  if(st.phase==="extra"){ d.textContent = "Extra learning time \u00B7 "+st.extraMins+" min left"; return d; }
+  var info = planItemInfo(kidId, st.item.key);
+  d.textContent = info.label+" until "+fmtClock(st.item.stop)+" \u00B7 "+st.minsLeft+" min left";
+  return d;
+}
+/* RYAN-SCREEN-END */
+
 /* Returns {html, prompts:[{key, blanks}]}. readOnly (Leader context) draws the boxes as blank lines. */
 /* One part of a mission at a time (30 Nov 2026, Mom: Ryan's pages were one long stretch). A new part starts at a bold heading line, once the part before it
    has enough in it. Warnings, checks and "Mission complete" stay with what comes before, and a heading never splits from a warning box or table above it. */
@@ -8672,8 +8810,8 @@ function missionParts(lines){
   if(cur.length){ if(parts.length && size<200) parts[parts.length-1] = parts[parts.length-1].concat(cur); else parts.push(cur); }
   return parts;
 }
-function missionRender(text, readOnly, pic, paged){   // pic: this lesson's drawn See It Done picture, if any
-  var seen = Object.create(null), prompts = [];
+function missionRender(text, readOnly, pic, paged, ry){   // pic: this lesson's drawn See It Done picture, if any. ry: Ryan's own screen
+  var seen = Object.create(null), prompts = [], lastBox = "";
   var boxCss = "font:inherit;font-size:15px;padding:6px 10px;border-radius:8px;border:2px solid var(--gold);background:var(--card);color:var(--text);box-sizing:border-box";
   function notebook(raw){
     var prompt = raw.trim(), base = mdPlain(prompt) || "Notebook";
@@ -8707,7 +8845,14 @@ function missionRender(text, readOnly, pic, paged){   // pic: this lesson's draw
       if(/^\s*>/.test(l)){
         var q = [];
         while(i<lines.length && /^\s*>/.test(lines[i])){ q.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
-        out += '<div class="md-box" style="margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid var(--coral);background:var(--coral-soft)">'+parse(q)+'</div>';
+        var boxOpen = '<div class="md-box" style="margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid var(--coral);background:var(--coral-soft)">';
+        /* The grown-up's own steps are folded away under a big STOP, so they are not a wall of text for him. */
+        var gi = -1; if(ry) q.forEach(function(x, n){ if(gi<0 && /^\s*(\*\*)?For the grown-?up/i.test(x)) gi = n; });
+        if(gi>=0){
+          var lead = q.slice(0, gi).filter(function(x){ return !/STOP\.? Get a grown-?up/i.test(x); }), steps = q.slice(gi);
+          out += boxOpen+'<div style="font-weight:800;font-size:18px">\u270B STOP. Get a grown-up.</div>'+parse(lead)+
+            '<details class="ry-grown" data-g="'+(ryGrown++)+'"><summary>Grown-up: show the steps</summary>'+parse(steps)+'</details></div>';
+        } else out += boxOpen+parse(q)+'</div>';
         continue;
       }
       if(/^\s*\|/.test(l) && /^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/.test(lines[i+1]||"")){
@@ -8718,9 +8863,13 @@ function missionRender(text, readOnly, pic, paged){   // pic: this lesson's draw
           rows.map(function(r){ return '<tr>'+r.map(function(c){ return '<td style="'+td+'">'+mdInline(c)+'</td>'; }).join("")+'</tr>'; }).join("")+'</table></div>';
         continue;
       }
-      if((m = l.match(NB_LINE))) out += notebook(m[1]);
+      if((m = l.match(NB_LINE))) out += (lastBox = notebook(m[1]));
       else if(/^\s*-{3,}\s*$/.test(l)) out += '<hr style="border:0;border-top:1px solid var(--border);margin:10px 0">';
-      else if((m = l.match(/^\s*(-|\d+\.)\s+(.*)$/))) out += '<div style="display:flex;gap:8px;margin:0 0 5px 4px"><span style="flex:none;font-weight:700">'+(m[1]==="-" ? "•" : escapeHtml(m[1]))+'</span><span>'+mdInline(m[2])+'</span></div>';
+      else if((m = l.match(/^\s*(-|\d+\.)\s+(.*)$/))){
+        var many = ry ? ryanSentences(m[2]) : null;
+        out += '<div style="display:flex;gap:8px;margin:0 0 5px 4px"><span style="flex:none;font-weight:700">'+(m[1]==="-" ? "•" : escapeHtml(m[1]))+'</span><span>'+
+          (many ? many.map(function(x){ return '<span class="ry-sent"><b aria-hidden="true">\u25B8</b><span>'+mdInline(x)+'</span></span> '; }).join("") : mdInline(m[2]))+'</span></div>';
+      }
       else {
         out += '<div style="margin:0 0 6px">'+mdInline(l)+'</div>';
         if(pic && /^\*\*See it done/i.test(l)){ out += lessonPictureHtml(pic); pic = null; }   // under the See it done line, once
@@ -8729,8 +8878,17 @@ function missionRender(text, readOnly, pic, paged){   // pic: this lesson's draw
     }
     return out;
   }
-  var all = String(text||"").split("\n"), parts = (paged && !readOnly) ? missionParts(all) : [all];
-  var html = (parts.length<2 || (parts.length===2 && String(text).length<1800)) ? parse(all) : parts.map(function(p, i){ return '<div class="mpg" data-p="'+i+'">'+parse(p)+'</div>'; }).join("")+
+  var ryGrown = 0, all = String(text||"").split("\n"), split = (ry && paged && !readOnly) ? ryanSplitTable(all) : null;
+  var parts = (paged && !readOnly) ? (ry ? ryanParts(all) : missionParts(all)) : [all];
+  var drawn = null;
+  if(split){
+    /* Drawn in reading order, so every writing box keeps the same name as before. */
+    drawn = (split.before.join("").trim() ? ryanParts(split.before) : []).map(parse);
+    var tables = split.groups.map(parse), boxHtml = split.box ? parse([split.box]) : "";
+    tables.forEach(function(t){ drawn.push(t+boxHtml); });
+    if(split.after.join("").trim()) ryanParts(split.after).forEach(function(p){ drawn.push(parse(p)); });
+  } else if(!(parts.length<2 || (parts.length===2 && String(text).length<1800))) drawn = parts.map(parse);
+  var html = !drawn ? parse(all) : drawn.map(function(p, i){ return '<div class="mpg" data-p="'+i+'">'+p+'</div>'; }).join("")+
     '<div class="mpg-nav" style="margin-top:12px;border-top:2px solid var(--border);padding-top:10px">'+
       '<div class="mpg-count" role="status" style="text-align:center;font-weight:700;font-size:13.5px;margin-bottom:8px"></div>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between">'+
@@ -8985,13 +9143,119 @@ var nbLoaded = false;
   }, ready);
   setTimeout(ready, 3000);
 })();
-function nbUnsafe(){ return Object.keys(nbPend).length>0 || Object.keys(nbMem).some(function(id){ return nbSafe[id]===false; }); }
+function nbUnsafe(){ return Object.keys(rfMem||{}).length>0 || Object.keys(nbPend).length>0 || Object.keys(nbMem).some(function(id){ return nbSafe[id]===false; }); }
 window.addEventListener("beforeunload", function(e){ if(nbUnsafe()){ e.preventDefault(); e.returnValue = ""; } });
 /* Work still on its way: the page does not reload itself for a new version while there is any. */
 function nbWaiting(){ return Object.keys(nbBusy).length>0 || nbUnsafe() || nbIds().some(function(id){ var r = nbGet(id); return !!(r && !r.blocked); }); }
 function nbLater(id, delay){ clearTimeout(nbTimers[id]); nbTimers[id] = setTimeout(function(){ nbSync(id); }, delay||0); }
 function nbTell(id, what, data){ var h = own(nbHooks, id); if(h){ try{ h(what, data); }catch(e){ console.error(e); } } }
-function nbFlushAll(){ nbIds().forEach(function(id){ var r = nbGet(id); if(r && !r.blocked && !nbBusy[id]) nbLater(id, 0); }); }
+/* RYAN-FILL-START. Ryan adding words to blanks he missed on an APPROVED lesson. These words are kept apart from all other waiting work
+   (an older refused copy on this device is never touched). Each blank remembers what was last saved from here, so he can keep typing after a pause,
+   and a blank that already holds other words is never written over. Approval, note, credit and turn-in time are never touched. */
+var RF_LS = "al_ryfill_", rfMem = {}, rfBusy = {}, rfTimers = {};
+function rfGet(id){
+  var r = rfMem[id] || null;
+  if(!r){ try{ r = JSON.parse(localStorage.getItem(RF_LS+id)||"null"); }catch(e){} }
+  if(!r || !r.cells) return null;
+  Object.keys(r.cells).forEach(function(c){ var x = r.cells[c]; if(x.v===(x.sent||"") && Date.now()-(x.t||0)>12*3600*1000) delete r.cells[c]; });   // saved long ago: an ordinary approved answer now
+  return Object.keys(r.cells).length ? r : null;
+}
+function rfPut(id, r){
+  try{
+    if(!r || !Object.keys(r.cells).length) localStorage.removeItem(RF_LS+id); else localStorage.setItem(RF_LS+id, JSON.stringify(r));
+    delete rfMem[id]; return true;
+  }catch(e){ rfMem[id] = r; return false; }
+}
+function rfCell(id, k, i){ var r = rfGet(id); return (r && own(r.cells, k+"\u0001"+i)) || null; }
+function rfType(id, k, i, v){
+  var r = rfGet(id) || {cells:{}}, c = k+"\u0001"+i, x = own(r.cells, c) || {k:k, i:i, sent:""};
+  x.v = v; x.t = Date.now(); x.kept = false; r.cells[c] = x;
+  return rfPut(id, r);
+}
+/* Words this device saved, or tried to save when no answer came back, are its own: they may be saved over. */
+function rfOwn(x, there){ return there===x.sent || (x.tried||[]).indexOf(there)>=0; }
+function rfDrop(id, k, i){ var r = rfGet(id); if(r && own(r.cells, k+"\u0001"+i)){ delete r.cells[k+"\u0001"+i]; rfPut(id, r); } }
+function rfWaiting(x){ return x.v!==(x.sent||"") && !x.kept; }
+function rfAnyWaiting(r){ return !!r && Object.keys(r.cells).some(function(c){ return rfWaiting(r.cells[c]); }); }
+function rfLater(id, delay){ clearTimeout(rfTimers[id]); rfTimers[id] = setTimeout(function(){ rfSend(id); }, delay||0); }
+function rfFlushAll(){
+  var ids = Object.keys(rfMem);
+  try{ for(var i=0;i<localStorage.length;i++){ var k = String(localStorage.key(i)); if(k.indexOf(RF_LS)===0 && ids.indexOf(k.slice(RF_LS.length))<0) ids.push(k.slice(RF_LS.length)); } }catch(e){}
+  ids.forEach(function(id){ if(!rfBusy[id] && rfAnyWaiting(rfGet(id))) rfLater(id, 0); });
+}
+function rfSend(id){
+  if(!db || !sb || !HOUSEHOLD_ID) return;
+  clearTimeout(rfTimers[id]);
+  if(rfBusy[id]){ rfLater(id, 1500); return; }
+  var token = {}, watchdog;
+  rfBusy[id] = token;
+  function alive(){ return rfBusy[id]===token; }
+  function end(){ clearTimeout(watchdog); delete rfBusy[id]; }
+  function fail(){ if(!alive()) return; end(); nbTell(id, "offline"); rfLater(id, 15000); }
+  watchdog = setTimeout(fail, NB_TIMEOUT);
+  sb.from("al_assignments").select("kid_id,work_blocks,review_status").eq("id", id).then(function(res){
+    if(!alive()) return;
+    if(!res || res.error || !res.data) return fail();
+    var row = res.data[0], rec = rfGet(id);
+    if(!row || row.kid_id!=="kid2" || !rec) return end();   // kept on the device, not sent
+    var server = Array.isArray(row.work_blocks) ? row.work_blocks : [], out = nbCopy(server), wrote = [], kept = [], same = [];
+    Object.keys(rec.cells).forEach(function(c){
+      var x = rec.cells[c]; if(x.v===(x.sent||"")) return;
+      var there = String(nbBlank(server, x.k, x.i));
+      if(there===x.v) same.push([c, x.v]);
+      else if(!there.trim() || rfOwn(x, there)){
+        if(String(x.v).trim() || there){ out = nbSetBlank(out, x.k, x.i, x.v); wrote.push([c, x.v]); }
+        else same.push([c, x.v]);   // only spaces in an empty blank: nothing to send
+      }
+      else kept.push([c, x.v]);
+    });
+    function done(){
+      var cur = rfGet(id);
+      if(cur){
+        wrote.concat(same).forEach(function(w){ var x = own(cur.cells, w[0]); if(x) x.sent = w[1]; });
+        kept.forEach(function(w){ var x = own(cur.cells, w[0]); if(x && x.v===w[1]) x.kept = true; });
+        rfPut(id, cur);
+      }
+      end();
+      if(rfAnyWaiting(rfGet(id))) rfLater(id, 500);
+      else if(kept.length) nbTell(id, "fillkept", kept.map(function(w){ return w[1]; }));
+      else nbTell(id, "filled");
+      if(own(nbHooks, id) && !nbBusy[id]) nbLater(id, 0);   // bring the open page up to date
+    }
+    if(row.review_status!=="approved"){
+      /* Sent back (or un-approved) since: the lesson is open again, so these words join the ordinary save. */
+      if(wrote.length) nbQueue(id, {base: nbCopy(server), mine: out, extra: null});
+      var cur = rfGet(id);
+      if(cur){
+        var held = kept.map(function(w){ return w[0]; });   // a box that now holds other words: his stay on this device
+        Object.keys(cur.cells).forEach(function(c){ if(held.indexOf(c)>=0 || cur.cells[c].kept) cur.cells[c].kept = true; else delete cur.cells[c]; });
+        rfPut(id, cur);
+      }
+      end(); nbLater(id, 0); return;
+    }
+    if(!wrote.length) return done();
+    wrote.forEach(function(w){ var x = rec.cells[w[0]]; x.tried = (x.tried||[]).concat(w[1]).slice(-5); });
+    rfPut(id, rec);   // noted before sending, in case the answer is lost
+    var srvMark = server.filter(function(b){ return b && b.notebook; })[0], mark = out.filter(function(b){ return b && b.notebook; })[0];
+    mark.rev = nbNewId(); mark.revs = ((srvMark && srvMark.revs)||[]).concat(mark.rev).slice(-20);
+    var q = sb.from("al_assignments").update({work_blocks: out}).eq("id", id).eq("review_status", "approved");
+    var was = row.work_blocks==null ? null : JSON.stringify(row.work_blocks);
+    if(was===null) q = q.is("work_blocks", null);
+    else if(encodeURIComponent(was).length<=6000) q = q.eq("work_blocks", was);
+    else if(!srvMark) q = q.not("work_blocks", "cs", JSON.stringify([{notebook:true}]));
+    else q = q.contains("work_blocks", JSON.stringify([srvMark.rev ? {notebook:true, rev:srvMark.rev} : {notebook:true}]));
+    q.select("id").then(function(r2){
+      if(!alive()) return;
+      if(!r2 || r2.error) return fail();
+      if(!r2.data || !r2.data.length){ end(); rfLater(id, 3000); return; }   // something changed in between: read again
+      if(state.assignments[id]) state.assignments[id].workBlocks = nbCopy(out);
+      done();
+    }, fail);
+  }, fail);
+}
+window.addEventListener("online", function(){ rfFlushAll(); });
+/* RYAN-FILL-END */
+function nbFlushAll(){ rfFlushAll(); nbIds().forEach(function(id){ var r = nbGet(id); if(r && !r.blocked && !nbBusy[id]) nbLater(id, 0); }); }
 /* After fresh rows arrive from the server, unsent work goes back on top, so a lesson never looks empty or not turned in while it waits. */
 function nbOverlay(){
   nbIds().forEach(function(id){
@@ -9143,7 +9407,9 @@ function renderLessonDetail(){
   backBtn.textContent = "← Back";
   backBtn.onclick = function(){ state.lessonDetailId = null; renderView(); };
   els.view.appendChild(backBtn);
-  var lessonPlanBar = planBarEl(a.kidId); if(lessonPlanBar) els.view.appendChild(lessonPlanBar);
+  var ry = ryanKid(a.kidId);
+  if(ry) document.body.classList.add("ryan-lesson");
+  var lessonPlanBar = ry ? ryanClockLine(a.kidId) : planBarEl(a.kidId); if(lessonPlanBar) els.view.appendChild(lessonPlanBar);
   var sdLadder = sdLessonLadder(a); if(sdLadder) els.view.appendChild(sdLadder);
   /* Opened straight from a list during the quiet hour: the same notice as on Today. */
   var clkNow = sdClock();
@@ -9337,7 +9603,7 @@ function renderLessonDetail(){
   var mission = isMissionLesson(a) && !!a.passage;
   var passageHtml = mission
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
-        '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage, false, lessonPictureFor(a, "See It Done"), a.kidId==="kid2" && !state.leaderMode).html+'</div>'
+        '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+missionRender(a.passage, false, lessonPictureFor(a, "See It Done"), a.kidId==="kid2" && !state.leaderMode, ry).html+'</div>'
     : a.passage
     ? '<div style="margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)">'+
         '<div style="font-weight:700;margin-bottom:6px">📖 Lesson '+speakerBtnHtml()+'</div>'+
@@ -9388,7 +9654,7 @@ function renderLessonDetail(){
     ? '<div id="flagBanner" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:var(--coral-soft);color:var(--coral);font-weight:600;font-size:13.5px">🔁 '+(quizHelpHold(a) ? 'Waiting for a grown-up to help' : 'Fix this and send it again')+(a.reviewNote?': '+escapeHtml(a.reviewNote):'.')+'</div>'
     : '<div id="flagBanner"></div>';
 
-  card.innerHTML = headHtml + flagHtml + passageHtml + videoHtml + '<div id="explainerSlot"></div>' + guideHtml + practiceHtml + materialsHtml + installHelpHtml;
+  card.innerHTML = headHtml + flagHtml + (ry ? videoHtml + passageHtml : passageHtml + videoHtml) + '<div id="explainerSlot"></div>' + guideHtml + practiceHtml + materialsHtml + installHelpHtml;
   var xcEl = explainerCardsEl(a), xcSlot = card.querySelector("#explainerSlot");
   if(xcEl && xcSlot) xcSlot.appendChild(xcEl);
   /* Anna's progress header: the star trail, the coach bubble and the rainbow meter all read the
@@ -9620,7 +9886,7 @@ function renderLessonDetail(){
     var isAnna = a.kidId==="kid1";
     var hDet = document.createElement(isAnna ? "details" : "div");
     hDet.id = "lessonHelperDet";
-    var hKey = detailsOpenKey("lessonhelper", a.kidId, false, isAnna ? a.id : "jarvis");   // J.A.R.V.I.S. stays open or closed across lessons and reloads
+    var hKey = detailsOpenKey("lessonhelper", a.kidId, false, a.id);   // open or closed is remembered for each lesson, so a new one starts closed
     var hFab = null;
     if(isAnna){
       hDet.style.cssText = "margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--paper);border:1px solid var(--border)";
@@ -9988,7 +10254,18 @@ function renderLessonDetail(){
   workLabel.className = "section-title";
   workLabel.style.margin = "4px 0 6px";
   workLabel.textContent = "My Work";
-  card.appendChild(workLabel);
+  /* Ryan, on a lesson that has its own yellow boxes: the second big box is folded under one button. */
+  var workHost = card;
+  if(ry && card.querySelector(".nb")){
+    var wKey = detailsOpenKey("mywork", a.kidId, false, a.id);
+    var wDet = document.createElement("details"); wDet.id = "ryWork"; wDet.style.cssText = "margin-top:8px";
+    var wSum = document.createElement("summary"); wSum.style.cssText = "cursor:pointer;font-weight:800;text-align:center;padding:14px;border:2px dashed var(--border);border-radius:12px"; wSum.textContent = "\u2795 Add a picture or drawing";
+    var extra = normalizeBlocks(a).some(function(b){ return b && !b.notebook && !b.check && (b.type!=="text" || String(b.text||"")); });
+    if(extra || isDetailsOpen(wKey)) wDet.open = true;
+    wDet.addEventListener("toggle", function(){ setDetailsOpen(wKey, wDet.open); });
+    wDet.appendChild(wSum); card.appendChild(wDet); workHost = wDet;
+  }
+  workHost.appendChild(workLabel);
 
   var blocks = nbCopy(normalizeBlocks(a));   // a copy of its own: typing must not change the loaded rows behind the save's back
   /* Typing is also kept on this device the moment it happens, so a reload (update, tab discarded by the browser, crash) cannot lose it. It is cleared once the server has the draft. */
@@ -10011,7 +10288,7 @@ function renderLessonDetail(){
   if(isNb){
     /* One record holds everything not yet confirmed: boxes, notes, pictures, check answers and a waiting turn-in. */
     var kept = nbGet(a.id);
-    if(kept && !(a.reviewStatus==="approved" && !state.leaderUnlocked)){ blocks = nbCopy(kept.mine); restoredNote = true; }
+    if(kept && (!(a.reviewStatus==="approved" && !state.leaderUnlocked) || (ry && kept.fill && !kept.blocked))){ blocks = nbCopy(kept.mine); restoredNote = true; }
     if(!blocks.some(function(b){ return !b.notebook && !b.check; })) blocks.unshift({type:"text", text:""});
     pageSeen = nbCopy(blocks);
   } else try{
@@ -10019,12 +10296,13 @@ function renderLessonDetail(){
     if(bk && bk.blocks && textLen(bk.blocks) > textLen(blocks)){ blocks = bk.blocks; restoredNote = true; }
   }catch(e){}
   var blocksWrap = document.createElement("div");
-  card.appendChild(blocksWrap);
+  workHost.appendChild(blocksWrap);
 
   var toolbarWrap = document.createElement("div");
   toolbarWrap.style.cssText = "display:flex;gap:8px;margin-top:8px";
   if(a.reviewStatus==="approved" && !state.leaderUnlocked && card.querySelector(".nb")) toolbarWrap.style.display = "none";
-  card.appendChild(toolbarWrap);
+  workHost.appendChild(toolbarWrap);
+  if(ry && workHost!==card && a.reviewStatus==="approved" && !state.leaderUnlocked && !normalizeBlocks(a).some(function(b){ return b && !b.notebook && !b.check && (b.type!=="text" || String(b.text||"")); })) workHost.style.display = "none";
 
   var savedNote = document.createElement("div");
   savedNote.className = "muted";
@@ -10045,12 +10323,13 @@ function renderLessonDetail(){
      A draft does not count as turned in (no submittedAt), so it does not land in Mom's review queue until it is turned in. */
   var draftTimer = null, draftSnap = JSON.stringify(blocks), nbShow = null;
   var nbLocked = isNb && a.reviewStatus==="approved" && !state.leaderUnlocked;
+  var ryFill = false;   // Ryan tapped "Add what you missed" on this approved lesson: only boxes that are still empty open
   function nbSetLock(lock){
     var changedLock = lock!==nbLocked;
     nbLocked = lock;
     /* A recording in progress is finished (and kept in the draft) before its button is hidden. */
     if(lock && recorder && recorder.state!=="inactive") recorder.stop();
-    Array.prototype.forEach.call(card.querySelectorAll(".nb-in"), function(x){ x.readOnly = lock; });
+    Array.prototype.forEach.call(card.querySelectorAll(".nb-in"), function(x){ x.readOnly = lock && !(ryFill && x.dataset.fill); });
     toolbarWrap.style.display = lock ? "none" : "flex";   // no new pictures, drawings or notes on an approved lesson
     if(changedLock) renderBlocks(true);
   }
@@ -10092,6 +10371,8 @@ function renderLessonDetail(){
   if(isNb) nbHooks[a.id] = function(what, data){
     if(what==="stored"){ savedNote.textContent = data ? "Saved on this device \u2705" : NB_WARN; return; }
     if(what==="offline"){ savedNote.textContent = nbSafe[a.id]===false ? NB_WARN : "Not saved yet. It is kept on this device and will be tried again."; return; }
+    if(what==="filled"){ savedNote.textContent = "Added \u2705 Your credit stays."; return; }
+    if(what==="fillkept"){ savedNote.textContent = "Not added: that box already has words. Yours are kept on this device: " + data.join(" / "); return; }
     if(what==="approved"){
       if(!state.leaderUnlocked){
         var okd = nbCopy((data && data.blocks) || []);
@@ -10110,6 +10391,8 @@ function renderLessonDetail(){
       }
       var lock = data.status==="approved" && !state.leaderUnlocked;
       nbSetLock(lock);
+      if(!lock && ry && rfGet(a.id)) rfLater(a.id, 0);
+      if(lock && ryFill) return;
       if(lock) savedNote.textContent = "\uD83D\uDD12 Already approved, so it can't be changed";
       return;
     }
@@ -10181,17 +10464,48 @@ function renderLessonDetail(){
     var pgs = Array.prototype.slice.call(card.querySelectorAll(".mpg")), key = "al_mpart_"+a.id, cur = 0, all = false;
     try{ cur = Math.max(0, Math.min(parseInt(localStorage.getItem(key)||"0",10)||0, pgs.length-1)); }catch(e){}
     var back = nav.querySelector(".mpg-back"), next = nav.querySelector(".mpg-next"), toggle = nav.querySelector(".mpg-all");
+    var warned = {}, warn = null;
+    function unwarn(){
+      if(warn && warn.parentNode) warn.parentNode.removeChild(warn); warn = null;
+      Array.prototype.forEach.call(card.querySelectorAll(".ry-empty"), function(el){ el.classList.remove("ry-empty"); });
+    }
+    /* Ryan: a tick on a part means every box on it has something in it. */
+    function dots(){
+      var count = nav.querySelector(".mpg-count");
+      if(!ry || !card.querySelector(".nb")) return;
+      var row = pgs.map(function(pg, i){
+        var ok = pg.querySelector(".nb") && !ryanEmptyBoxes(pg).length;
+        return '<i class="'+(ok ? "ok" : "")+(i===cur && !all ? " here" : "")+'">'+(ok ? "\u2713" : i+1)+'</i>';
+      }).join("");
+      count.innerHTML = '<div class="ry-dots" aria-hidden="true">'+row+'</div><div>'+(all ? "The whole lesson" : "Part "+(cur+1)+" of "+pgs.length)+' \u00B7 \u2713 = boxes filled</div>';
+    }
     function show(){
+      unwarn();
       pgs.forEach(function(pg, i){ pg.style.display = (all || i===cur) ? "" : "none"; });
       nav.querySelector(".mpg-count").textContent = all ? "The whole lesson" : "Part "+(cur+1)+" of "+pgs.length;
       back.style.visibility = (all || cur===0) ? "hidden" : "visible";
       next.style.visibility = (all || cur===pgs.length-1) ? "hidden" : "visible";
       toggle.textContent = all ? "Show one part at a time" : "Show the whole lesson";
       try{ localStorage.setItem(key, String(cur)); }catch(e){}
+      dots();
+    }
+    if(ry){
+      card.addEventListener("input", function(e){ if(e.target.classList && e.target.classList.contains("nb-in")) setTimeout(dots, 0); });
+      card.ryDots = dots;
+      card.ryGo = function(el){ var pg = el.closest(".mpg"); if(pg){ cur = pgs.indexOf(pg); all = false; show(); } };
     }
     function go(d){ cur = Math.max(0, Math.min(cur+d, pgs.length-1)); show(); pgs[cur].parentNode.scrollIntoView({behavior:"smooth", block:"start"}); }
     back.onclick = function(){ go(-1); };
-    next.onclick = function(){ go(1); };
+    next.onclick = function(){
+      /* One reminder per part, then Next goes on. It never stops him. */
+      var empty = (ry && !warned[cur] && !pgs[cur].querySelector(".nb-in[readonly]")) ? ryanEmptyBoxes(pgs[cur]) : [];
+      if(!empty.length) return go(1);
+      warned[cur] = true; unwarn();
+      empty.forEach(function(el){ el.classList.add("ry-empty"); });
+      warn = document.createElement("div"); warn.className = "ry-warn"; warn.setAttribute("role", "alert");
+      warn.innerHTML = '<b>'+(empty.length===1 ? "1 box here is empty." : empty.length+" boxes here are empty.")+'</b><br>Tap Next again to go on.';
+      nav.insertBefore(warn, nav.firstChild);
+    };
     toggle.onclick = function(){ all = !all; show(); };
     show();
   })();
@@ -10206,6 +10520,12 @@ function renderLessonDetail(){
       return b;
     }
     function answersNow(){ return (nbBlock()||{}).answers || {}; }
+    /* What a box shows: the saved answer, or words he is adding to an approved lesson that this device is still looking after. */
+    function shownVal(answers, key, i){
+      var v = (own(answers, key)||[])[i] || "", x = ry && nbLocked ? rfCell(a.id, key, i) : null;
+      if(x && !x.kept && (!v.trim() || rfOwn(x, v))) return x.v;
+      return v;
+    }
     /* Answers typed under a prompt that has since been reworded are shown, not hidden. */
     var older = document.createElement("div"); older.className = "nb-old muted"; older.style.cssText = "font-size:13px;white-space:pre-wrap;margin:8px 0";
     (nbEls[nbEls.length-1].closest(".mission-text") || nbEls[nbEls.length-1].parentNode).appendChild(older);
@@ -10216,7 +10536,7 @@ function renderLessonDetail(){
       nbEls.forEach(function(el){
         var key = el.getAttribute("data-k");
         Array.prototype.forEach.call(el.querySelectorAll(".nb-in"), function(inp){
-          var v = (own(answers, key)||[])[+inp.getAttribute("data-i")] || "";
+          var v = shownVal(answers, key, +inp.getAttribute("data-i"));
           if(inp.value===v) return;
           /* Every keystroke is already in the answers, so a difference means it changed somewhere else, even in the box being used. */
           var using = document.activeElement===inp;
@@ -10226,13 +10546,22 @@ function renderLessonDetail(){
       });
     };
     nbShow();
+    if(ry){ ryanTwinBoxes(card); Array.prototype.forEach.call(card.querySelectorAll("details.ry-grown"), function(d){
+      var gKey = detailsOpenKey("grownup", a.kidId, false, a.id+"-"+d.getAttribute("data-g"));
+      if(isDetailsOpen(gKey)) d.open = true;
+      d.addEventListener("toggle", function(){ setDetailsOpen(gKey, d.open); });
+    }); }
     nbEls.forEach(function(el){
       var key = el.getAttribute("data-k");
       Array.prototype.forEach.call(el.querySelectorAll(".nb-in"), function(inp){
         var i = +inp.getAttribute("data-i");
-        inp.value = (own(answersNow(), key)||[])[i] || "";
+        inp.value = shownVal(answersNow(), key, i);
         inp.readOnly = locked;
         inp.oninput = function(){
+          if(ryFill && nbLocked){
+            var stored = rfType(a.id, key, i, inp.value);
+            savedNote.textContent = stored ? "Saving\u2026" : NB_WARN; rfLater(a.id, 1500); return; }
+          if(ryFill) rfDrop(a.id, key, i);   // the lesson is open again: what he types now replaces what was waiting here
           var b = nbBlock(true), answers = Object.assign({}, b.answers), vals = (own(answers, key)||[]).slice();
           vals[i] = inp.value;
           for(var q=0;q<vals.length;q++) if(vals[q]==null) vals[q] = "";
@@ -10241,11 +10570,31 @@ function renderLessonDetail(){
           savedNote.textContent = "Saving\u2026";
           nbChanged(1500);
         };
-        inp.onchange = function(){ nbChanged(0); };
-        inp.onblur = function(){ var v = (own(answersNow(), key)||[])[i] || ""; if(inp.value!==v) inp.value = v; };
+        inp.onchange = function(){ if(ryFill && nbLocked){ rfLater(a.id, 0); return; } nbChanged(0); };
+        inp.onblur = function(){ var v = shownVal(answersNow(), key, i); if(inp.value!==v) inp.value = v; };
       });
     });
+    if(ry && locked){
+      var missed = ryanEmptyBoxes(card), mineStill = rfGet(a.id);   // words added from here today can still be finished or fixed
+      if(missed.length || mineStill){
+        var add = document.createElement("button"); add.type = "button"; add.id = "ryAddMissed"; add.className = "ry-big";
+        add.style.cssText = "border:3px solid #15803d;background:#dcfce7;color:#14532d;margin-bottom:10px;padding:10px";
+        add.innerHTML = '\u270E Add what you missed<br><span style="font-weight:400;font-size:14px">Your credit stays.</span>';
+        add.onclick = function(){
+          ryFill = true;
+          Array.prototype.forEach.call(card.querySelectorAll(".nb-in"), function(x){
+            if(!String(x.value||"").trim() || rfCell(a.id, x.closest(".nb").getAttribute("data-k"), +x.getAttribute("data-i"))){ x.dataset.fill = "1"; x.readOnly = false; }
+          });
+          var first = ryanEmptyBoxes(card)[0];
+          if(first){ if(card.ryGo) card.ryGo(first); first.classList.add("ry-empty"); first.scrollIntoView({block:"center"}); }
+          add.style.display = "none";
+        };
+        var mt = card.querySelector(".mission-text"); if(mt) mt.parentNode.insertBefore(add, mt);
+      }
+    }
+    if(card.ryDots) card.ryDots();
     nbLater(a.id, 0);   // on opening: fetch what the server has and send anything still waiting here
+    if(ry && rfGet(a.id)) rfLater(a.id, 0);
   })();
 
   var addTextBtn = document.createElement("button");
@@ -10630,8 +10979,16 @@ function renderLessonDetail(){
   doneBtn.onclick = function(){
     /* Held turn-in: no saveWork() here, so the lesson is NOT stamped as submitted (that would put it in Mom's queue and the helper's auto-check). Typing is already kept as a draft as it happens. */
     if(!a.done && !state.leaderUnlocked){ var qg = quizGateMessage(a, state.activeKid); if(qg){ toast(qg); var qw = document.getElementById("quickCheckWrap"); if(qw && qw.scrollIntoView) qw.scrollIntoView({behavior:"smooth", block:"center"}); return; } }
-    saveWork();
-    toggleAssignment(a); state.lessonDetailId = null; renderView();
+    var turnIn = function(){ saveWork(); toggleAssignment(a); state.lessonDetailId = null; renderView(); };
+    var empty = (ry && !a.done && !state.leaderUnlocked) ? ryanEmptyBoxes(card) : [];
+    if(!empty.length) return turnIn();
+    ryanAskEmpty(empty.length, function(){
+      var first = empty[0];
+      if(card.ryGo) card.ryGo(first);
+      var fold = first.closest("details"); if(fold) fold.open = true;
+      empty.forEach(function(el){ el.classList.add("ry-empty"); });
+      first.scrollIntoView({block:"center"});
+    }, turnIn);
   };
   if(a.done && a.reviewStatus==="flagged"){
     /* Sent back with a note but still counted: fixing it should never undo the credit. */
@@ -38870,7 +39227,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-12-01.2";
+var APP_BUILD = "2026-12-01.3";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
