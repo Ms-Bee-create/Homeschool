@@ -30381,7 +30381,6 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Watch and Draw: A Friendly Bear \ud83d\udc3b", "step": "See It Done", "src": "pictures/watch-draw-bear.webp", "w": 1024, "h": 1536, "alt": "See It Done: Watch, Pause, Draw. 1: Watch it all first. 2: Play, then pause. 3: Draw the new part. 4: Color when done."},
  {"kid": "kid1", "title": "Watch and Draw: A Unicorn With Wings \ud83e\udd84", "step": "See It Done", "src": "pictures/watch-draw-unicorn.webp", "w": 1024, "h": 1536, "alt": "See It Done: Watch, Pause, Draw. 1: Watch it all first. 2: Play, then pause. 3: Draw the new part. 4: Color when done."},
  {"kid": "kid1", "title": "Watch and Draw: SpongeBob \ud83e\uddfd", "step": "See It Done", "src": "pictures/watch-draw-spongebob.webp", "w": 1024, "h": 1536, "alt": "See It Done: Watch, Pause, Draw. 1: Watch it all first. 2: Play, then pause. 3: Draw the new part. 4: Color when done."},
- {"kid": "kid1", "title": "Elevator Engineers: Up We Go! \ud83d\uded7", "step": "See It Done", "src": "pictures/elevator-pulley.webp", "w": 1024, "h": 1536, "alt": "See It Done: A Flagpole Pulley. 1: Draw a tall pole. 2: Draw a small wheel. 3: Draw a rope over it. 4: Draw a flag on one side. 5: Pull down. The flag goes up!"},
  {"kid": "kid1", "title": "Aquarium Storyteller \ud83d\udc20", "step": "See It Done", "src": "pictures/tell-it-back.webp", "w": 1024, "h": 1536, "alt": "See It Done: Tell It Back. 1: A pup lost his ball. 2: My favorite: he found it. 3: I felt happy for him."},
  {"kid": "kid1", "title": "Brave Queen Esther \ud83d\udc51", "step": "See It Done", "src": "pictures/esther-brave.webp", "w": 1199, "h": 1312, "alt": "See It Done: Esther's Brave. 1: Draw a crown. 2: A heart: she cared. 3: A light bulb: a plan. 4: A strong arm: she did it. 5: A cross: she trusted God."},
  {"kid": "kid1", "title": "Squiggle Creature Lab \ud83d\udc1b", "step": "See It Done", "src": "pictures/squiggle-snail.webp", "w": 1086, "h": 1448, "alt": "See It Done: Loop to Snail. 1: Draw one loopy line. 2: The big loop is a shell. 3: One end is a head. 4: Add two eyes. A snail!"},
@@ -30432,7 +30431,8 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Chase a Shadow \u2600\ufe0f", "step": "See It Done", "src": "pictures/chase-a-shadow.webp", "w": 1199, "h": 1312, "alt": "See It Done: Move the Light. 1: Stand a toy. 2: Low light: long shadow 3: High light: short shadow 4: Other side"},
  {"kid": "kid1", "title": "Long Days, Short Days \ud83c\udf05", "step": "See It Done", "src": "pictures/long-days-short-days.webp", "w": 1086, "h": 1448, "alt": "See It Done: Count the Daylight. 1: Winter: 10 2: Summer: 14 3: Color the light. 4: Summer is longer."},
  {"kid": "kid1", "title": "Moon Shapes You Can Eat \ud83c\udf19", "step": "See It Done", "src": "pictures/five-moon-shapes.webp", "w": 1024, "h": 1536, "alt": "See It Done: Five Moon Shapes. 1: New 2: Crescent 3: First Quarter 4: Gibbous 5: Full"},
- {"kid": "kid1", "title": "Sky Detective: Big Unit Check \ud83d\udd2d", "step": "See It Done", "src": "pictures/sun-moon-star.webp", "w": 1024, "h": 1536, "alt": "See It Done: Star or Not?. 1: The Sun is a star. 2: A far star 3: Not a star 4: Shadows 5: Moon shapes"}
+ {"kid": "kid1", "title": "Sky Detective: Big Unit Check \ud83d\udd2d", "step": "See It Done", "src": "pictures/sun-moon-star.webp", "w": 1024, "h": 1536, "alt": "See It Done: Star or Not?. 1: The Sun is a star. 2: A far star 3: Not a star 4: Shadows 5: Moon shapes"},
+ {"kid": "kid1", "title": "Elevator Engineers: Up We Go! \ud83d\uded7", "step": "See It Done", "src": "pictures/elevator-lift.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Stuffie Lift. 1: Read first, to meet real elevators. 2: Tie the string on Teddy's tummy. 3: Put Teddy behind the chair to start. 4: Lay the string over the chair's back. 5: Pull down to lift Teddy. Up! 6: Draw the lift and name its parts."}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -38870,7 +38870,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-12-01.1";
+var APP_BUILD = "2026-12-01.2";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
