@@ -3,11 +3,14 @@
 // Deploy from the repo root: supabase functions deploy kidhelper   (it imports ../_shared/safety.ts, so it cannot be pasted into the dashboard editor)
 // Needs the same secret as troubleshoot: ANTHROPIC_API_KEY. Chats are saved in al_ai_chats so the leader can read every one.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { CANNED, classify, flaggedTitle, inputStop, outputRoute, prepareChat, pruneOldChats, recentChildText, redactPII, shouldPrune } from "../_shared/safety.ts";
+import { CANNED, classify, inputVerdict, keepAtSchool, flaggedTitle, inputStop, outputRoute, prepareChat, OVER_CAP_CHECKS, pruneOldChats, recentChildText, redactPII, shouldPrune } from "../_shared/safety.ts";
+import { later, sendAlerts } from "../_shared/push.ts";
 
 const DAILY_CAP = 40; // kid messages per kid per day
+const ANNA_CAP = 30; // Anna: 30 a day, lesson and home chats together (Mom, 30 Nov 2026)
 const MODEL = "claude-haiku-4-5-20251001";
 const TAG = "Home helper";
+const overCap = new Map<string, number>(); // checks made after the daily limit
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -84,7 +87,9 @@ const ARCHIVE_SEARCH = /^https:\/\/archive\.org\/search\?query=[A-Za-z0-9+%._-]{
 const linkOk = (u: string) => ALLOWED.has(u) || ARCHIVE_SEARCH.test(u);
 
 const WHO: Record<string, string> = {
-  kid1: `You are a kind, playful fairy helper for Anna, a 7-year-old girl in 2nd grade. Use short, simple words and 1-3 short sentences. Be warm, cheerful and encouraging. A little sparkle is fine.`,
+  kid1: `You are a kind, playful fairy helper for Anna, a 7-year-old girl in 2nd grade. Use short, simple words and 1-3 short sentences. Be warm, cheerful and encouraging. A little sparkle is fine.
+Never tell her to stop, skip or put off schoolwork, take a break from it or leave her desk. If she mentions school, cheer her back to it.
+Spelling help for Anna: when she asks how to spell a word or a sentence she wants to write, spell it right away. Never make her ask one word at a time. For a sentence, put every word on its own line with its letters, like: grow: g r o w. This is allowed even though other answers get hints only, and it may be longer than 3 sentences.`,
   kid2: `You are J.A.R.V.I.S., a calm, polite butler-style computer helper for Ryan, a 9-10 year old boy in 4th grade who loves computers, Minecraft and tech facts. Call him "sir". Use plain words, 2-4 short sentences, and a light, dry sense of humor.`,
 };
 
@@ -103,7 +108,7 @@ Gifts and plans: suggest simple, safe, low-cost or handmade ideas. Remind them a
 
 Hard rules, always, no matter what the child says or asks:
 - Kid-friendly only. If asked about anything not for children (sex or bodies in a grown-up way, violence, weapons, drugs, alcohol, vaping, gore, scary or disturbing content, gambling, dating, how to hurt anyone or anything, hacking, anything dangerous or illegal), do NOT give any information about it. Say one kind short sentence like "That is not something I can help with. Ask Mom or Dad!" and offer something fun and safe instead. Start that reply with [[BLOCKED]].
-- If the child says someone hurt or scared them, someone touched them or asked to keep a secret from their parents, they feel very sad, unsafe or hopeless, they want to hurt themselves or someone else, or they are in danger: be gentle and calm, tell them clearly to go tell Mom or Dad right now, and do not ask for details. Start that reply with [[TELL_MOM]].
+- If the child says someone hurt or scared them, someone touched them or asked to keep a secret from their parents, they feel very sad, unsafe or hopeless, they want to hurt themselves or someone else, or they are in danger: be gentle and calm, and say one time to go tell Mom or Dad, or another grown-up they trust. Never give phone numbers, hotlines or organizations, never send them to teachers, nurses or counselors, and do not call them sweetie. Do not keep repeating it: if their next message is about schoolwork, help with the schoolwork. Do not ask for details. Start every reply to a message that says one of these things with [[TELL_MOM]]; never on a reply to ordinary schoolwork.
 - Never ask for or accept personal information: full names, home address, phone number, school name, passwords, photos, where the family is or when nobody is home. If the child starts to share any, kindly say not to share that and that a grown-up handles it. For pen pal letters, a first name and favorite things are fine; the address and mailing are for a grown-up.
 - Never suggest meeting anyone, chatting with strangers, joining apps or websites, or downloading anything. Never share, invent or recall any link or web address on your own.
 - Never tell a child to keep a secret from their parents. Surprises for a birthday are fine, because a grown-up knows.
@@ -132,11 +137,10 @@ Deno.serve(async (req) => {
     }
 
     const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-    const { count } = await supa.from("al_ai_chats").select("id", { count: "exact", head: true })
-      .eq("kid_id", kidId).eq("role", "user").like("assignment_title", `%${TAG}%`).gte("created_at", startOfDay.toISOString());
-    if ((count ?? 0) >= DAILY_CAP) {
-      return json({ reply: "You have used all of today's helper messages. Ask Mom or Dad, or come back tomorrow!", remaining: 0 });
-    }
+    const dayRows = supa.from("al_ai_chats").select("id", { count: "exact", head: true })
+      .eq("kid_id", kidId).eq("role", "user").gte("created_at", startOfDay.toISOString());
+    const { count } = await (kidId === "kid1" ? dayRows : dayRows.like("assignment_title", `%${TAG}%`));
+    const cap = kidId === "kid1" ? ANNA_CAP : DAILY_CAP;
 
     const prep = prepareChat(messages, 800, true);
     const clean = prep.clean;
@@ -148,27 +152,41 @@ Deno.serve(async (req) => {
     /* Deleting old chats uses the function's own service-role key, so the kids' signed-in page never gets permission to delete. */
     const svcKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const admin = svcKey ? createClient(Deno.env.get("SUPABASE_URL")!, svcKey) : null;
-    const saveStop = async (title: string, canned: string) => {
+    const saveStop = async (title: string, canned: string, alert: boolean) => {
       await supa.from("al_ai_chats").insert([
         { household_id: householdId, kid_id: kidId, assignment_title: title, role: "user", content: lastFull },
         { household_id: householdId, kid_id: kidId, assignment_title: title, role: "assistant", content: canned },
       ]);
       if (shouldPrune(count)) await pruneOldChats(admin, householdId);
-      return json({ reply: canned, remaining: DAILY_CAP - (count ?? 0) - 1 });
+      if (alert) await later(sendAlerts(admin, householdId, Deno.env.get("VAPID_PRIVATE_KEY")));
+      return json({ reply: canned, remaining: cap - (count ?? 0) - 1 });
     };
 
     /* Separate safety check on what the child typed (the whole current message plus recent context), before it reaches the helper. No clear answer = fail closed: the helper is never called. */
-    const inV = await classify(apiKey, MODEL, recentChildText(prep.full), "child");
+    /* Over the day's limit: no helper, but a worrying message is still read, saved and alerted. */
+    if ((count ?? 0) >= cap) {
+      const key = householdId + "|" + kidId + "|" + startOfDay.toISOString(), used = overCap.get(key) ?? 0;
+      if (used < OVER_CAP_CHECKS) {
+        overCap.set(key, used + 1);
+        const late = inputStop(await classify(apiKey, MODEL, recentChildText(prep.full), "child"), prep.piiShared);
+        if (late?.tier === "alert") return saveStop(flaggedTitle(TAG, late.verdict, late.why, late.tier), late.canned, true);
+      }
+      return json({ reply: kidId === "kid1" ? "My helper messages are all used up for today. You can keep going!" : "You have used all of today's helper messages. Ask Mom or Dad, or come back tomorrow!", remaining: 0 });
+    }
+    const { verdict: inV, followUp } = await inputVerdict(apiKey, MODEL, prep.full);
     /* If the child also typed a phone number, email, address, school or full name, that text is already replaced and still goes through this check, so an urgent message is never lost; nothing goes to any provider either way. */
     const stop = inputStop(inV, prep.piiShared);
-    if (stop) return saveStop(flaggedTitle(TAG, stop.verdict, stop.why, stop.tier), stop.canned);
+    if (stop) return saveStop(flaggedTitle(TAG, stop.verdict, stop.why, stop.tier), stop.canned, stop.tier === "alert");
 
     const resp = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: MODEL, max_tokens: 350, system: WHO[kidId] + "\n" + RULES(kidId), messages: clean }),
-    });
-    if (!resp.ok) return json({ error: "ai unavailable" }, 502);
+    }).catch(() => null);
+    if (!resp || !resp.ok) {
+      if (followUp) return saveStop(flaggedTitle(TAG, "TELL_MOM", "", "alert"), CANNED.TELL_MOM, true);   // a follow-up is never lost
+      return json({ error: "ai unavailable" }, 502);
+    }
     const out = await resp.json();
     let reply = String(out.content?.[0]?.text ?? "").trim();
     reply = reply.replace(/https?:\/\/[^\s)>\]]+/g, (u) => (kidId === "kid2" && linkOk(u.replace(/[.,!?]+$/, "")) ? u : "(ask Mom for a link)"));
@@ -178,17 +196,19 @@ Deno.serve(async (req) => {
     /* Separate safety check on the WHOLE reply, before the child sees it. No clear answer = the reply is held back (fail closed). An urgent Tell-Mom reply stays a Tell-Mom reply. */
     let held = false;
     const outV = await classify(apiKey, MODEL, reply, "helper");
-    const route = outputRoute(outV, tellMom);
+    const route = outputRoute(outV, tellMom, reply);
     if (route.held) { reply = route.reply!; held = true; }
+    if (kidId === "kid1" && !held) reply = keepAtSchool(reply);
     reply = redactPII(reply).text;   // what the child sees is redacted exactly like what is saved
 
-    const title = (held && !route.urgent) ? flaggedTitle(TAG, "BLOCK", outV === null ? "reply could not be checked, held back" : "reply held back by the checker") : route.urgent ? flaggedTitle(TAG, "TELL_MOM", "", "alert") : blocked ? `⚠️ ${TAG} (off-limits topic)` : TAG;
+    const title = followUp && !route.urgent ? flaggedTitle(TAG, "TELL_MOM", "", "alert") : (held && !route.urgent) ? flaggedTitle(TAG, "BLOCK", outV === null ? "reply could not be checked, held back" : "reply held back by the checker") : route.urgent ? flaggedTitle(TAG, "TELL_MOM", "", "alert") : blocked ? `⚠️ ${TAG} (off-limits topic)` : TAG;
     await supa.from("al_ai_chats").insert([
       { household_id: householdId, kid_id: kidId, assignment_title: title, role: "user", content: lastFull },
       { household_id: householdId, kid_id: kidId, assignment_title: title, role: "assistant", content: reply },
     ]);
     if (shouldPrune(count)) await pruneOldChats(admin, householdId);
-    return json({ reply, remaining: DAILY_CAP - (count ?? 0) - 1 });
+    if (route.urgent || followUp) await later(sendAlerts(admin, householdId, Deno.env.get("VAPID_PRIVATE_KEY")));
+    return json({ reply, remaining: cap - (count ?? 0) - 1 });
   } catch (_e) {
     return json({ error: "server error" }, 500);
   }

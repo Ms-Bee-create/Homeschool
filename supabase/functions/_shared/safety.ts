@@ -10,7 +10,7 @@ export const FLAG_MARK = "⚠️";
 export const UNCHECKED_MARK = " (unchecked)"; // added to a chat's title when the checker could not be reached, so Mom can tell
 
 export type Verdict = "OK" | "BLOCK" | "TELL_MOM";
-/** What a grown-up needs to know and how fast. "log": nothing unusual, saved quietly. "flag": Mom sees it in the chat log next time she looks. "alert": real-time, goes to the phone alert route when that exists (urgent Tell-Mom, shared personal information). */
+/** What a grown-up needs to know and how fast. "log": nothing unusual, saved quietly. "flag": Mom sees it in the chat log next time she looks. "alert": real-time, goes to the grown-ups' phones, push.ts (urgent Tell-Mom, shared personal information). */
 export type Tier = "log" | "flag" | "alert";
 export function alertTier(v: Verdict | null, piiShared: boolean): Tier {
   if (v === "TELL_MOM" || piiShared) return "alert";
@@ -20,7 +20,7 @@ export function alertTier(v: Verdict | null, piiShared: boolean): Tier {
 
 export const CANNED: Record<string, string> = {
   BLOCK: "That is not something I can help with. Ask Mom or Dad! Want to try something fun and safe instead?",
-  TELL_MOM: "That sounds important. Please go tell Mom or Dad right now. They will want to help you.",
+  TELL_MOM: "That sounds important. Please tell Mom or Dad, or another grown-up you trust. They will want to help you. Your lesson is still here for you.",
   // the safety checker could not look at the text (down, unclear answer, or too long to read in full): fail closed, never guess
   UNCHECKED: "I can't check that one right now, so I'm going to stay quiet to be safe. Please ask Mom or Dad, or try again in a little while.",
   // the child typed a phone number, email, street address, school or full name
@@ -67,9 +67,44 @@ export function inputStop(inV: Verdict | null, piiShared: boolean): { canned: st
   return null;
 }
 
+/** Mom, 30 Nov 2026: the chat never hands a child hotline numbers or sends them to people outside the family. A reply that does is not shown: the child gets the fixed Tell-Mom reply and the grown-ups are alerted. */
+export function outsideHelpTalk(reply: string): boolean {
+  return /\bhot-?line\b|\bhot line number|\bhelp-?line\b|\bchildhelp\b|\bchild ?line\b|child abuse|crisis (?:text )?line|\b(?:1[-. ])?8(?:00|33|44|55|66|77|88)[-. ](?:\d{3}[-. ]?\d{4}|\d-?A-?CHILD)|\b(?:call|text|dial)\s+988\b|\b(?:tell|talk to|call)\s+(?:(?:a|the|your)\s+teacher\s+or\s+)?(?:a|the|your)\s+(?:school\s+)?(?:nurse|counsell?or)\b|(?:someone|grown-?up|adult|person) outside (?:of )?your (?:house|home|family)/i.test(String(reply ?? ""));
+}
+
+/** Mom, 30 Nov 2026: the helper's whole job is school. For Anna, any sentence that tells her to stop, rest, wait or leave her work, or says it is worried about her, is taken out.
+ *  A real Tell-Mom state never comes through here: it is replaced by the fixed reply before this runs. */
+const OFF_SCHOOL = /(?:\byou(?:'re| can| could| should| may| might)?\b|\blet's\b|\bokay to\b|\bok to\b|\bwant to\b|\btime to\b)[^.!?]{0,25}\btak(?:e|ing) (?:a |another )?(?:little |short |quick )?(?:break|rest)\b|^tak(?:e|ing) a (?:little |short |quick )?(?:break|rest)\b|\byou need a (?:little )?(?:break|rest)\b|\ba (?:little |short )?break (?:sometimes )?helps\b|\bask (?:mom|mommy|dad|daddy)\b[^.!?]*\b(?:hug|rest|break)\b|\b(?:i am|i'm) (?:still )?worried\b|\b(?:you|your)\b[^.!?]{0,12}\bfeel(?:ing)? safe\b|\bfeel(?:ing)? scared or (?:hurt|upset|uncomfortable)\b|\bif you feel (?:scared|hurt|upset)\b|\bwhen you(?:'re| are) (?:ready|feeling better)\b|\bcome back later\b|\bsweetie\b/i;
+export const BACK_TO_WORK = "Let's keep going on your lesson. What is your next step?";
+export function keepAtSchool(reply: string): string {
+  const parts = String(reply ?? "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const kept = parts.filter((s) => !OFF_SCHOOL.test(s));
+  if (kept.length === parts.length) return reply;
+  /* Only emojis or a cheer left is not a useful answer. */
+  return kept.join("\n").replace(/[^A-Za-z0-9]/g, "").length > 25 ? kept.join("\n") : BACK_TO_WORK;
+}
+
+/** True when a Tell-Mom reply is already in the chat the page sent, so the child has been told. */
+export function alreadyToldMom(messages: { role: string; content: string }[]): boolean {
+  return messages.some((m) => m.role === "assistant" && String(m.content ?? "").includes("tell Mom or Dad, or another grown-up you trust"));
+}
+
+/** The checker reads the last few messages together, so one flagged remark would keep answering "tell Mom" to ordinary schoolwork afterwards.
+ *  Once she has been told, the new message is also checked on its own; only a clean OK lets the helper answer it. `followUp` means exactly that case:
+ *  the helper may answer, but the chat STAYS flagged and the grown-ups are still alerted. */
+export async function inputVerdict(apiKey: string, model: string, full: { role: string; content: string }[], fetchFn: typeof fetch = fetch): Promise<{ verdict: Verdict | null; followUp: boolean }> {
+  const together = await classify(apiKey, model, recentChildText(full), "child", fetchFn);
+  if (together !== "TELL_MOM" || !alreadyToldMom(full)) return { verdict: together, followUp: false };
+  const alone = await classify(apiKey, model, String(full[full.length - 1]?.content ?? ""), "child", fetchFn);
+  return alone === "OK" ? { verdict: "OK", followUp: true } : { verdict: together, followUp: false };
+}
+
+/** After a child has used up the day's messages, this many more are still read by the safety checker (never answered by the helper). */
+export const OVER_CAP_CHECKS = 100;
+
 /** Output side, shared by both kid-facing functions: what the child sees when the helper's reply is checked. An urgent Tell-Mom state (the helper said so, or the checker says so) is always the Tell-Mom reply. */
-export function outputRoute(outV: Verdict | null, urgentMarker: boolean): { held: boolean; urgent: boolean; reply: string | null } {
-  const urgent = urgentMarker || outV === "TELL_MOM";
+export function outputRoute(outV: Verdict | null, urgentMarker: boolean, reply = ""): { held: boolean; urgent: boolean; reply: string | null } {
+  const urgent = urgentMarker || outV === "TELL_MOM" || outsideHelpTalk(reply);
   if (outV === "OK" && !urgent) return { held: false, urgent: false, reply: null };   // the urgent marker is authoritative: an OK verdict never lets a marked reply through
   return { held: true, urgent, reply: urgent ? CANNED.TELL_MOM : outV === null ? CANNED.UNCHECKED : CANNED.BLOCK };
 }
@@ -148,7 +183,7 @@ export async function classify(apiKey: string, model: string, text: string, from
 }
 
 export function flaggedTitle(base: string | null, v: Verdict, whyShort: string, tier?: Tier): string {
-  /* "ALERT" in the title is what a phone alert route (not built yet) will look for. The title still starts with the flag mark, so the Leader chat log shows it the same way. */
+  /* "ALERT" marks the chats that also buzz the grown-ups' phones (push.ts). The title still starts with the flag mark, so the Leader chat log shows it the same way. */
   return `${FLAG_MARK} ${base ?? "Helper"} (${v === "TELL_MOM" ? "told to tell Mom" : whyShort}${tier === "alert" ? " · ALERT" : ""})`;
 }
 
