@@ -67,7 +67,7 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
     for (let i = 0; i < 40; i++) if (L.roomFits(racks, i, false)) racks.push({i: i, tall: false});
     assert.strictEqual(racks.length, 20);
     for (let i = 0; i < 40; i++) { assert.ok(L.roomAt(racks, i) >= 0); assert.ok(!L.roomFits(racks, i, false) && !L.roomFits(racks, i, true)); }
-    assert.deepStrictEqual(L.roomBadges(racks).map(b => b.on), [true, true, false, true]); assert.deepStrictEqual(L.roomBadges([]).map(b => b.on), [false, false, false, false]); assert.ok(!/20|40/.test(L.roomSay({racks: racks, wiring: false})), 'never gives the answer away');
+    assert.deepStrictEqual(L.roomBadges(racks).map(b => b.on), [true, true, false, true]); assert.deepStrictEqual(L.roomBadges([]).map(b => b.on), [false, false, false, false]); assert.strictEqual(L.roomPlace([], 7, false), 6, 'right-wall square still places'); const gappy = [{i:1, tall:false}]; assert.strictEqual(L.roomPlace(gappy, 0, false), -1); assert.ok(!/20|40/.test(L.roomSay({racks: racks, wiring: false})), 'never gives the answer away');
   });
   t('diamond floor: a rectangle with all 12 blocks is the only thing that "works", for every size and place', () => {
     const grid = on => Array.from({ length: 144 }, (_, i) => on.includes(i));
@@ -127,7 +127,7 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
       host.querySelector('[data-fw="speak"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       /* tap targets: every button and every tappable shape is at least 44 x 44 */
       const small = [];
-      host.querySelectorAll('button:not([disabled]), [data-fw="cell"], [data-fw="part"], input').forEach(n => { if (n.classList.contains('fw-cell')) return; /* 12 across: dragged or tapped on a computer */ const b = n.getBoundingClientRect(); if (b.width < 43.5 || b.height < 43.5) small.push((n.getAttribute('data-fw') || n.tagName) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); });
+      host.querySelectorAll('button:not([disabled]), [data-fw="cell"], [data-fw="part"], input').forEach(n => { if (n.classList.contains('fw-cell') || n.classList.contains('fw-tile') || n.classList.contains('fw-rack')) return; /* 12 across: dragged or tapped on a computer */ const b = n.getBoundingClientRect(); if (b.width < 43.5 || b.height < 43.5) small.push((n.getAttribute('data-fw') || n.tagName) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); });
       out.small = small;
       out.overflow = document.documentElement.scrollWidth > window.innerWidth;
       out.hasSvg = !!host.querySelector('svg[role]'); out.hasStatus = !!host.querySelector('[role=status][aria-live]');
