@@ -8961,6 +8961,29 @@ var ForgeWidgets = (function(){
   }
   var GEM = '<svg viewBox="0 0 30 30" role="img" aria-label="diamond block"><rect x="1" y="1" width="28" height="28" rx="3" fill="#5DCAA5" stroke="#085041" stroke-width="2"/><path d="M6 6h7v5H6z" fill="#E1F5EE"/><path d="M17 9h6v6h-6zM8 17h6v6H8z" fill="#9FE1CB"/><path d="M18 19h6v5h-6z" fill="#1D9E75"/></svg>';
 
+  /* Server room: an 8 by 5 floor. One server covers 2 floor squares. racks[] holds {i, tall, wired}, i = its first square.
+     It never says how many fit or how many cables there are in all: the lesson asks the kid to find that. */
+  var ROOM_W = 8, ROOM_H = 5;
+  function roomSquares(r){ return [r.i, r.tall ? r.i+ROOM_W : r.i+1]; }
+  function roomAt(racks, i){ for(var k = 0; k < racks.length; k++) if(roomSquares(racks[k]).indexOf(i) >= 0) return k; return -1; }
+  function roomFits(racks, i, tall){
+    if(i < 0 || i >= ROOM_W*ROOM_H) return false;
+    if(tall ? i+ROOM_W >= ROOM_W*ROOM_H : i%ROOM_W === ROOM_W-1) return false;
+    return roomSquares({i:i, tall:tall}).every(function(s){ return roomAt(racks, s) < 0; });
+  }
+  function roomFull(racks){ for(var i = 0; i < ROOM_W*ROOM_H; i++) if(roomFits(racks, i, false) || roomFits(racks, i, true)) return false; return true; }
+  /* mission badges light up from what is in the room right now; they never count down, score or fail */
+  function roomBadges(racks){
+    var wired = racks.filter(function(r){ return r.wired; }).length;
+    return [{name:"First server", on:racks.length >= 1}, {name:"Crew of 6", on:racks.length >= 6}, {name:"4 wired", on:wired >= 4}, {name:"Full room", on:roomFull(racks)}];
+  }
+  function roomSay(st){
+    if(st.msg) return st.msg;
+    if(st.wiring) return st.racks.length ? "Tap a server to plug in its cables. Red is power. Blue is network." : "Our room has no servers yet. Tap Add servers first.";
+    if(!st.racks.length) return "Here is our floor, sir. Tap a square to put a server on it. How many do you think will fit?";
+    return "Each server covers 2 squares. Tap an empty square to add one. Tap a server to take it out.";
+  }
+
   /* ---------- style (scoped to .fw, follows the page colors, light and dark) ---------- */
   var CSS = '.fw{color:var(--text,#1f2937);font:inherit;max-width:520px}.fw *{box-sizing:border-box}'+
     '.fw-svg{display:block;width:100%;height:auto;margin:6px 0}.fw-svg text{fill:currentColor}.fw-lab{font-size:12px}.fw-num{font:700 14px ui-monospace,Consolas,monospace}.fw-blue{fill:#2563eb!important}'+
@@ -8973,7 +8996,23 @@ var ForgeWidgets = (function(){
     '.fw-in{min-height:44px;width:5.5em;padding:0 8px;font:inherit;color:inherit;background:transparent;border:1px solid var(--border,#d8dee6);border-radius:8px}'+
     '.fw-pile{display:flex;flex-wrap:wrap;gap:4px;min-height:64px;align-content:flex-start;margin:6px 0}.fw-gem{width:30px;height:30px;cursor:grab;touch-action:none;user-select:none}.fw-gem svg,.fw-cell svg,.fw-ghost svg{display:block;width:100%;height:100%;pointer-events:none}'+
     '.fw-floor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;max-width:394px;user-select:none}.fw-cell{aspect-ratio:1/1;width:100%;min-width:0;padding:0;margin:0;border:1px dashed var(--text-dim,#8a93a0);border-radius:3px;background:transparent;cursor:pointer}'+
-    '.fw-cell[data-fw-drag]{border:0;cursor:grab;touch-action:none}.fw-lifted{opacity:.3}.fw-ghost{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;z-index:9999}';
+    '.fw-cell[data-fw-drag]{border:0;cursor:grab;touch-action:none}'+
+    '.fw-game{max-width:394px;padding:12px;border-radius:20px;background:linear-gradient(160deg,#1e1b4b,#0f2a4a);color:#e2e8f0}'+
+    '.fw-badges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}'+
+    '.fw-badge{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:14px;background:rgba(255,255,255,.07);font-size:11px;font-weight:700;text-align:center;line-height:1.2;color:#94a3b8}'+
+    '.fw-badge b{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#334155;color:#64748b;font-size:15px}'+
+    '.fw-badge.won{background:rgba(250,204,21,.16);color:#fde68a}.fw-badge.won b{background:#facc15;color:#713f12;box-shadow:0 0 10px #facc15}'+
+    '.fw-game .fw-btn{border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#e2e8f0}.fw-game .fw-btn.on{background:linear-gradient(135deg,#22d3ee,#818cf8);color:#0b1120}'+
+    '.fw-room{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:42px;gap:4px;padding:8px;border-radius:16px;background:#0b1224;box-shadow:inset 0 0 0 2px #38bdf8,0 0 16px rgba(56,189,248,.35);user-select:none}'+
+    '.fw-tile{min-width:0;padding:0;margin:0;border:0;border-radius:9px;background:#1e293b;cursor:pointer}.fw-tile:hover{background:#334155}'+
+    '.fw-rack{width:100%;height:100%;min-width:0;padding:3px;margin:0;border:0;border-radius:12px;background:linear-gradient(145deg,#818cf8,#4f46e5);box-shadow:0 3px 0 #312e81;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.fw-rack.fresh{animation:fw-pop .3s ease-out}'+
+    '.fw-rack.live{background:linear-gradient(145deg,#34d399,#0d9488);box-shadow:0 3px 0 #115e59,0 0 12px rgba(52,211,153,.7)}'+
+    '.fw-face{display:flex;gap:7px}.fw-face i{display:block;width:7px;height:7px;border-radius:50%;background:#fff;animation:fw-blink 3.2s infinite}'+
+    '.fw-plugs{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:100%}.fw-plugs i{display:block;width:8px;height:16px;border-radius:4px;border:1px solid #fff}.fw-plugs .p{background:#ef4444}.fw-plugs .n{background:#3b82f6}'+
+    '.fw-win{margin-top:10px;padding:10px;border-radius:14px;background:linear-gradient(135deg,#facc15,#fb923c);color:#431407;font-weight:800;text-align:center;animation:fw-pop .5s ease-out}'+
+    '@keyframes fw-pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes fw-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}'+
+    '@media (prefers-reduced-motion:reduce){.fw-rack.fresh,.fw-face i,.fw-badge.won b,.fw-win{animation:none}}'+
+    '.fw-lifted{opacity:.3}.fw-ghost{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;z-index:9999}';
   function ensureStyle(doc){ if(doc.getElementById("fw-style")) return; var s = doc.createElement("style"); s.id = "fw-style"; s.textContent = CSS; (doc.head || doc.documentElement).appendChild(s); }
   function btn(label, act, v, extra, cls){ return '<button type="button" class="fw-btn'+(cls ? " "+cls : "")+'" data-fw="'+act+'"'+(v != null ? ' data-v="'+v+'"' : "")+(extra || "")+'>'+label+'</button>'; }
   function stepper(label, val, act, lessAria, moreAria, lo, hi){
@@ -9008,6 +9047,38 @@ var ForgeWidgets = (function(){
         if(st.cells[to]) return false;
         if(f === null){ if(!floorShape(st.cells).left) return false; } else st.cells[f] = false;
         st.cells[to] = true;
+      }
+    },
+    room: {
+      init: function(){ return {racks:[], tall:false, wiring:false, msg:""}; },
+      html: function(st){
+        var grid = "", i;
+        for(i = 0; i < ROOM_W*ROOM_H; i++){
+          var k = roomAt(st.racks, i), row = Math.floor(i/ROOM_W), col = i%ROOM_W;
+          if(k < 0){ grid += '<button type="button" class="fw-tile" data-fw="tile" data-v="'+i+'" style="grid-area:'+(row+1)+'/'+(col+1)+'" aria-label="Row '+(row+1)+', square '+(col+1)+', empty floor"></button>'; continue; }
+          var rk = st.racks[k]; if(rk.i !== i) continue;
+          grid += '<button type="button" class="fw-rack'+(rk.wired ? " live" : "")+(st.last === i ? " fresh" : "")+'" data-fw="rack" data-v="'+i+'" style="grid-area:'+(row+1)+'/'+(col+1)+'/span '+(rk.tall ? 2 : 1)+'/span '+(rk.tall ? 1 : 2)+'" aria-label="Server at row '+(row+1)+', square '+(col+1)+(rk.wired ? ", cables plugged in" : ", no cables")+'">'+
+            '<span class="fw-face"><i></i><i></i></span>'+(rk.wired ? '<span class="fw-plugs"><i class="p"></i><i class="p"></i><i class="n"></i><i class="n"></i><i class="n"></i></span>' : "")+'</button>';
+        }
+        var badges = roomBadges(st.racks).map(function(b){ return '<div class="fw-badge'+(b.on ? " won" : "")+'" aria-label="'+b.name+(b.on ? ", done" : ", not yet")+'"><b aria-hidden="true">★</b>'+b.name+'</div>'; }).join("");
+        return '<div class="fw-game"><div class="fw-badges">'+badges+'</div><div class="fw-row">'+btn("➕ Add servers", "build", null, ' aria-pressed="'+!st.wiring+'"', st.wiring ? "" : "on")+btn("🔌 Plug in cables", "wire", null, ' aria-pressed="'+st.wiring+'"', st.wiring ? "on" : "")+(st.wiring ? "" : btn(st.tall ? "🔄 Up and down" : "🔄 Side to side", "turn"))+'</div>'+
+          '<div class="fw-room">'+grid+'</div>'+(roomFull(st.racks) ? '<div class="fw-win">🎉 Server room online, sir. No more will fit!</div>' : "")+'<div class="fw-row">'+btn("Empty the room", "clear")+'</div></div>';
+      },
+      say: function(st){ return roomSay(st); },
+      act: function(st, act, ds){
+        var i = clamp(ds.v, 0, ROOM_W*ROOM_H-1), k = roomAt(st.racks, i);
+        st.msg = ""; st.last = -1;
+        if(act === "build") st.wiring = false;
+        else if(act === "wire") st.wiring = true;
+        else if(act === "turn") st.tall = !st.tall;
+        else if(act === "clear"){ st.racks = []; st.wiring = false; }
+        else if(act === "rack" && k >= 0){ if(st.wiring){ st.racks[k].wired = !st.racks[k].wired; st.last = st.racks[k].i; } else st.racks.splice(k, 1); }
+        else if(act === "tile" && k < 0){
+          if(st.wiring) st.msg = "Tap a server to wire it. Tap Add servers to place more.";
+          else if(roomFits(st.racks, i, st.tall)) { st.racks.push({i:i, tall:st.tall, wired:false}); st.last = i; }
+          else st.msg = "A server will not fit that way. Try another square, or turn it.";
+        }
+        else return false;
       }
     },
     tenframe: {
@@ -9173,7 +9244,7 @@ var ForgeWidgets = (function(){
     render();
     return {getState: function(){ return JSON.parse(JSON.stringify(st)); }, destroy: function(){ dead = true; endDrag(); el.removeEventListener("pointerdown", onDown); el.removeEventListener("click", onClick); el.removeEventListener("keydown", onKey); el.removeEventListener("change", onChange); el.innerHTML = ""; }};
   }
-  return {mount:mount, types:Object.keys(WIDGETS), logic:{ld:ld, tenSetup:tenSetup, tenMakeTen:tenMakeTen, tenCounts:tenCounts, tenSay:tenSay, arraySay:arraySay, clockSay:clockSay, fracSay:fracSay, lineSay:lineSay, floorShape:floorShape, floorSay:floorSay}};
+  return {mount:mount, types:Object.keys(WIDGETS), logic:{ld:ld, tenSetup:tenSetup, tenMakeTen:tenMakeTen, tenCounts:tenCounts, tenSay:tenSay, arraySay:arraySay, clockSay:clockSay, fracSay:fracSay, lineSay:lineSay, floorShape:floorShape, floorSay:floorSay, roomFits:roomFits, roomAt:roomAt, roomSay:roomSay, roomBadges:roomBadges}};
 })();
 
 /* Which lessons get which "Try it" aid (exact titles; the lookup also needs the right kid). Nothing about a lesson is changed. */
@@ -9186,7 +9257,8 @@ var WIDGET_FOR = [
  {kid:"kid1", type:"numberline", label:"Number line", cfg:{max:100}, titles:["Big Hop, Little Hop: Add Tens First", "Hop Back in Tens, Then Ones"]},
  {kid:"kid2", type:"longdivision", label:"Long division", cfg:{n:584, d:4}, titles:["Math Book, Unit 6: The Standard Algorithm (Long Division Steps)", "Math Book, Unit 6: Remainders, Area Models, and Partial Quotients", "Math Book, Unit 6: What Do I Do With the Remainder? (Interpreting Remainders)"]},
  /* "under" puts the tool inside the lesson, in the section with that heading, above its first writing box. It is part of the lesson, so it is not folded away. */
- {kid:"kid2", type:"floor", label:"Diamond floor", under:"Our diamond floor", titles:["Machine Math: Let's teach me to build floors"]}
+ {kid:"kid2", type:"floor", label:"Diamond floor", under:"Our diamond floor", titles:["Machine Math: Let's teach me to build floors"]},
+ {kid:"kid2", type:"room", label:"Server room", under:"Our server room", titles:["Machine Math: Fill the server room"]}
 ];
 var WIDGET_MEMORY = {};   // in memory only: an in-lesson tool keeps its blocks when the page redraws
 function widgetSpecFor(a){

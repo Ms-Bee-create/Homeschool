@@ -61,6 +61,14 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
     assert.ok(/forward 3 and landed on 12\. 9 \+ 3 = 12\./.test(L.lineSay({ start: 9, pos: 12, hops: [[9, 12]] })));
     assert.ok(/back 4 and landed on 6\. 10 − 4 = 6\./.test(L.lineSay({ start: 10, pos: 6, hops: [[10, 6]] })));
   });
+  t('server room: a server covers 2 squares, never overlaps or leaves the floor, and 20 fill it', () => {
+    const L = mod.FW.logic, racks = [];
+    assert.ok(!L.roomFits(racks, 7, false), 'off the right wall'); assert.ok(!L.roomFits(racks, 32, true), 'off the bottom wall'); assert.ok(L.roomFits(racks, 7, true));
+    for (let i = 0; i < 40; i++) if (L.roomFits(racks, i, false)) racks.push({i: i, tall: false});
+    assert.strictEqual(racks.length, 20);
+    for (let i = 0; i < 40; i++) { assert.ok(L.roomAt(racks, i) >= 0); assert.ok(!L.roomFits(racks, i, false) && !L.roomFits(racks, i, true)); }
+    assert.deepStrictEqual(L.roomBadges(racks).map(b => b.on), [true, true, false, true]); assert.deepStrictEqual(L.roomBadges([]).map(b => b.on), [false, false, false, false]); assert.ok(!/20|40/.test(L.roomSay({racks: racks, wiring: false})), 'never gives the answer away');
+  });
   t('diamond floor: a rectangle with all 12 blocks is the only thing that "works", for every size and place', () => {
     const grid = on => Array.from({ length: 144 }, (_, i) => on.includes(i));
     for (let r = 1; r <= 12; r++) for (let c = 1; c <= 12; c++) {
@@ -78,7 +86,7 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
     assert.ok(/All 12 are in our pile/.test(L.floorSay(grid([]))));
   });
   t('every widget type is present, and the module is storage-free, network-free, timer-free and random-free', () => {
-    assert.deepStrictEqual(mod.FW.types.slice().sort(), ['arrays', 'clock', 'floor', 'fractions', 'longdivision', 'numberline', 'tenframe']);
+    assert.deepStrictEqual(mod.FW.types.slice().sort(), ['arrays', 'clock', 'floor', 'fractions', 'longdivision', 'numberline', 'room', 'tenframe']);
     ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'Math.random', 'Date(', 'supabase', 'import('].forEach(w => assert.ok(engine.indexOf(w) < 0, 'engine must not contain ' + w));
   });
   t('the lesson-page panel touches no save, XP, database or outbox code', () => {
@@ -102,10 +110,10 @@ function t(name, fn) { try { fn(); ok(name, true); } catch (e) { ok(name, false,
   await page.route('**/*', r => { const u = r.request().url(); if (!/^(about:|data:)/.test(u)) reqs.push(u); return r.abort(); });
   await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:16px;font-family:sans-serif}</style></head><body><div id="host"></div></body></html>');
   await page.addScriptTag({ content: engine });
-  const FIRST = { tenframe: 'cell', arrays: 'r+', clock: 'm+', fractions: 'part', numberline: 'hop', longdivision: 'next', floor: 'spot' };
+  const FIRST = { tenframe: 'cell', arrays: 'r+', clock: 'm+', fractions: 'part', numberline: 'hop', longdivision: 'next', floor: 'spot', room: 'tile' };
   const spoken = [];
   await page.exposeFunction('__spoke', s => { spoken.push(s); });
-  for (const type of ['tenframe', 'arrays', 'clock', 'fractions', 'numberline', 'longdivision', 'floor']) {
+  for (const type of ['tenframe', 'arrays', 'clock', 'fractions', 'numberline', 'longdivision', 'floor', 'room']) {
     const r = await page.evaluate(async ({ type, first }) => {
       const host = document.getElementById('host'); host.innerHTML = '';
       const w = ForgeWidgets.mount(host, type, type === 'numberline' ? { max: 20 } : {}, { speak: s => window.__spoke(s) });
