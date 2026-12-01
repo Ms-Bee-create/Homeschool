@@ -151,7 +151,7 @@ const PASS = '**Your mission.** Read the sample.\n\n| Part | Job |\n|---|---|\n|
   await fields.nth(1).fill('more'); await sleep(3500);
   ok('a picture deleted on another device stays deleted', !row('M1').work_blocks.some(b => b.type === 'image'), JSON.stringify(row('M1').work_blocks));
 
-  const turnIn = () => evalp(() => { const b = [...window.__fa.els.view.querySelectorAll('button')].find(x => /turn (it )?in|done|send/i.test(x.textContent) && x.classList.contains('primary-btn')); if (!b) return [...window.__fa.els.view.querySelectorAll('button')].map(x => x.textContent.trim()).join(' | '); b.click(); return ''; });
+  const turnIn = () => evalp(() => { const b = [...window.__fa.els.view.querySelectorAll('button')].find(x => /turn (it )?in|done|send/i.test(x.textContent) && x.classList.contains('primary-btn')); if (!b) return [...window.__fa.els.view.querySelectorAll('button')].map(x => x.textContent.trim()).join(' | '); b.click(); const an = [...document.querySelectorAll('#ryAsk button')].find(x => /anyway/i.test(x.textContent)); if (an) an.click(); return ''; });
   await reset([nbBlockOf({ 'Message 1': ['mine'] }, 'r1')]);
   row('M1').work_blocks = [{ type: 'image', url: 'https://example.invalid/theirs.png' }, nbBlockOf({ 'Message 1': ['mine'], 'Message 2': ['theirs'] }, 'r2')];
   let clicked = await turnIn(); await sleep(3500);
