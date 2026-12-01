@@ -2106,8 +2106,8 @@ function syncKidSkin(){
    Both kids run the same clock, Monday to Friday, skipping the days off the app already knows. The planner still owns lesson DATES;
    this only arranges TODAY's lessons into clock blocks and never changes a date or deletes anything. Leader has a master switch
    (family settings: sd.off). When it is off, planNow()/the Today view/the school-done rule are exactly the old per-kid plan.
-   Times 30 Nov 2026 (Mom): 5 minute launch, 9:30 to 2:55, one block per subject, the same clock for both kids. 11:20-12:20 is Mom's uninterrupted work hour. An ordinary (not
-   mission) project lesson that clearly needs a grown-up goes to the 2:20 block instead. See sdNeedsGrownUp() for the signals. */
+   Times 30 Nov 2026 (Mom): 5 minute launch, 9:30 to 2:55, one block per subject, the same clock for both kids. 11:20-12:20 is Mom's uninterrupted work hour. A project lesson always stays in
+   the Project block (Mom, 1 Dec 2026): needing a grown-up never moves a lesson to 2:20. A lesson that does need one is changed, not moved. sdNeedsGrownUp() only drives the wait notice. */
 var SD_TZ = "America/New_York";
 var SD_BLOCKS = [
   {key:"sd_launch", s:570, e:575, kind:"work", icon:"🌅", label:"Briefing", anna:{label:"Morning Launch", icon:"🌞"}},
@@ -2185,8 +2185,9 @@ function sdMinsText(m){ return fmtClock(m); }
 function sdNeedsGrownUp(a){
   var why = [];
   if(!a) return why;
-  if(a.stage==="teach") why.push("teach stage");
-  if(!a.stage && !isMissionLesson(a)) why.push("no stage set");   // mission lessons have no stage; their wording says when a grown-up is needed
+  var proj = sdSlotKey(a, false)==="sd_indep";   // projects are written to be done alone, so their stage says nothing about a grown-up (Mom, 1 Dec 2026)
+  if(!proj && a.stage==="teach") why.push("teach stage");
+  if(!proj && !a.stage && !isMissionLesson(a)) why.push("no stage set");   // mission lessons have no stage; their wording says when a grown-up is needed
   if(a.block==="tour") why.push("family tour");
   if(a.subject==="Faith") why.push("Faith");
   if(a.installHelp) why.push("install help");
@@ -2216,9 +2217,8 @@ function sdAssign(kidId, list){
   /* On a day with a Museum Night tour, the tour has the 2:30 block, so the "workshop" (set up your exhibit) takes 1:05. */
   var tourDay = list.some(function(a){ return a.block==="tour"; });
   units.forEach(function(u){
-    var a = u.head, mine = isMissionLesson(a) && !!own(SD_SLOT, a.block || "");   // only a hand-planned mission lesson is fixed in place
+    var a = u.head, mine = isMissionLesson(a) && !!own(SD_SLOT, a.block || "");   // hand-planned mission blocks are never flagged "may run long"
     var key = sdSlotKey(a, tourDay);
-    if(!mine && key==="sd_indep" && u.why.length) key = "sd_reset";
     u.members.forEach(function(m){ by[key].push(m); why[m.id] = u.why; });
     used[key] += u.est;
     if(!mine) plain[key] = true;
