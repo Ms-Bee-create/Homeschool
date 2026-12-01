@@ -568,6 +568,90 @@ body.ryan-skin .hm-tile{border-radius:0;background:#d4d0c8;color:#000;box-shadow
 body.ryan-skin .hm-tile small{color:#3d3d3d;font-family:"JetBrains Mono",monospace;font-weight:500}
 body.ryan-skin .hm-ic{background:#fff;padding:6px 10px;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf}
 /* day plan bar (Today + lesson page) and the calm "school's done" screen */
+/* Anna's rainbow Today (1 Dec 2026). Everything hangs off body.anna-today, added only by that screen. */
+body.anna-today .topbar,body.anna-today #kidbar,body.anna-today #xpbarRow,body.anna-today #tabs,body.anna-today #kidPet,body.anna-today #petCtl,body.anna-today .petfx{display:none !important}
+body.anna-today{padding-bottom:0}
+.at-wrap{background:linear-gradient(#cdeaff,#f1ddff 45%,#ffeede);border-radius:18px;padding:10px 12px 18px;color:#2b1b52;max-width:480px;margin:0 auto}
+.at-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.at-round{position:relative;width:52px;height:52px;border-radius:50%;border:0;background:#fff;font-size:26px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.at-badge{position:absolute;right:-3px;top:-3px;min-width:20px;border-radius:10px;background:#db2777;color:#fff;font-size:13px;font-weight:800;padding:1px 5px}
+.at-flag{position:absolute;left:-8px;top:-10px;font-size:24px}
+.at-wiggle{animation:atwiggle .9s ease-in-out infinite}
+@keyframes atwiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.1)}75%{transform:rotate(14deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.at-wiggle{animation:none;outline:4px solid #db2777}}
+.at-hero{position:relative;text-align:center;margin-top:-4px}
+.at-hero svg{width:100%;max-width:320px;height:auto}
+.at-face{position:absolute;left:50%;top:62px;transform:translateX(-50%)}
+.at-av,.at-av-img{width:76px;height:76px;border-radius:50%;border:5px solid #fff;object-fit:cover;background:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.at-hero h2{margin:2px 0 6px;font-size:23px;color:#2b1b52}
+.at-clock{text-align:center;background:#fff;border-radius:16px;padding:8px 12px;margin-bottom:10px}
+.at-left{font-size:30px;font-weight:800;color:#2b1b52}
+.at-until{font-size:14px;font-weight:700;color:#6b5b95}
+.at-bar{height:14px;border-radius:7px;background:#ede9fe;overflow:hidden;margin-top:5px}
+.at-bar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#3b82f6,#8b5cf6)}
+.at-big{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:6px 0;padding:14px;border:6px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#3b82f6,#8b5cf6) border-box;font:inherit;color:#2b1b52;cursor:pointer}
+.at-big.at-small{font-weight:800;font-size:16px;padding:8px}
+.at-word{font-size:34px;font-weight:800;color:#db2777}
+.at-title{font-size:18px;font-weight:800}
+.at-break,.at-fun{background:#fff;border-radius:18px;padding:12px;margin:10px 0;text-align:center}
+.at-fun.locked{border:4px dashed #8b5cf6}
+.at-funhead{font-size:22px;font-weight:800;color:#db2777}
+.at-funsub{font-size:15px;font-weight:700;margin:4px 0}
+.at-fix{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:14px;border:2px solid #8b5cf6;background:#f5f3ff;color:#2b1b52;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.at-fun .sd-chores{text-align:left;color:var(--ink)}
+.at-path{margin-top:12px}
+.at-quiet{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;text-align:center;font-weight:700;font-size:14.5px}
+.at-quiet div+div{margin-top:6px;font-weight:800}
+.at-stone{display:flex;gap:10px;align-items:center;width:calc(100% - 30px);min-height:60px;margin-bottom:8px;padding:0;border:0;background:none;font:inherit;color:#2b1b52;text-align:left;cursor:pointer}
+.at-stone[aria-disabled]{cursor:default}
+.at-dot{flex:none;width:52px;height:52px;border-radius:50%;border:4px solid #fff;display:flex;align-items:center;justify-content:center;font-size:23px}
+.at-text{flex:1;background:#fff;border-radius:14px;padding:8px 12px;border:3px solid transparent}
+.at-text b{display:block;font-size:16px;line-height:1.25}
+.at-text small{display:block;font-size:13px;color:#6b5b95;font-weight:700}
+.at-stone.here .at-text{border-color:#db2777}
+.at-stone.done .at-text,.at-stone.later .at-text{background:rgba(255,255,255,.55)}
+.at-cloud{text-align:center;margin:2px auto 10px;padding:5px 14px;width:max-content;max-width:100%;background:#fff;border-radius:999px;font-size:13.5px;font-weight:800;color:#35648a}
+.at-cloud.here{outline:3px solid #db2777}
+/* Ryan's new Today (1 Dec 2026). Everything hangs off body.ryan-today, added only by that screen. */
+body.ryan-today .topbar,body.ryan-today #kidbar,body.ryan-today #xpbarRow,body.ryan-today #tabs,body.ryan-today #kidPet,body.ryan-today #petCtl,body.ryan-today .petfx{display:none !important}
+body.ryan-today{padding-bottom:0}
+.rt-wrap{max-width:480px;margin:0 auto;background:#c0c0c0;color:#000;padding:4px;border:2px outset #fff}
+.rt-top,.rt-bottom{display:flex;gap:8px;align-items:center;margin:8px 0}
+.rt-date{flex:1;font-weight:800}
+.rt-streak{font-weight:800}
+.rt-btn{min-height:48px;padding:8px 14px;background:#d4d0c8;color:#000;border:2px outset #fff;font:inherit;font-weight:800;cursor:pointer;text-align:center}
+.rt-bottom .rt-btn:first-child{flex:1}
+.rt-wide{display:block;width:100%;margin:8px 0}
+.rt-mail{position:relative}
+.rt-badge{position:absolute;right:-5px;top:-7px;min-width:20px;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;padding:1px 5px}
+.rt-say{background:#ffffe1;border:1px solid #808080;padding:10px;font:700 13px monospace;margin-bottom:8px}
+.rt-card{background:#fff;color:#000;border:3px solid #000080;padding:12px;margin-bottom:8px}
+.rt-center{text-align:center}
+.rt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rt-tag{background:#f3e3a0;font-weight:800;font-size:12px;padding:3px 8px}
+.rt-time{text-align:right}
+.rt-time b{display:block;font:800 30px monospace}
+.rt-time small{font-weight:800;font-size:12px}
+.rt-bar{height:12px;border:1px solid #808080;margin:6px 0}
+.rt-bar i{display:block;height:100%;background:#000080}
+.rt-title{font:800 19px monospace;margin:6px 0;line-height:1.35}
+.rt-sub{font-size:14px;margin:4px 0}
+.rt-go{display:block;width:100%;min-height:54px;margin:8px 0;background:#15803d;color:#fff;border:3px outset #4ade80;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.rt-then{border-top:2px dashed #808080;padding-top:8px;font-size:14px}
+.rt-row{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:48px;align-items:center;background:#fff;color:#000;border:0;border-top:1px solid #c0c0c0;font:inherit;font-weight:700;text-align:left;cursor:pointer;padding:6px 4px}
+.rt-fold{background:#d4d0c8;border:2px outset #fff;margin-bottom:8px;padding:0 10px}
+.rt-fold>summary{display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center;font-weight:800;cursor:pointer;list-style:none}
+.rt-fold>summary::before{content:"\25B8"}
+.rt-fold[open]>summary::before{content:"\25BE"}
+.rt-fold>summary span:first-of-type{flex:1}
+.rt-later{display:flex;justify-content:space-between;gap:8px;padding:7px 4px;border-top:1px solid #808080;font-size:14px}
+.rt-fun.locked{border-color:#808080}
+.rt-flag{display:flex;gap:14px;align-items:center;justify-content:center;width:100%;min-height:64px;margin-bottom:8px;background:#fff;color:#000;border:3px solid #dc2626;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.rt-wiggle{font-size:28px;display:inline-block;animation:atwiggle .9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.rt-wiggle{animation:none}}
+.rt-quiet{font-weight:700;font-size:14px}
+.rt-quiet div+div{margin-top:6px;font-weight:800}
+.rt-wrap .sd-chores,.rt-wrap .sd-help,.rt-wrap .card{margin-bottom:8px}
 /* Ryan's screen changes (1 Dec 2026). Everything here hangs off classes only his screens get. */
 body.ryan-lesson .topbar,body.ryan-lesson #kidbar,body.ryan-lesson #xpbarRow,body.ryan-lesson #tabs,body.ryan-lesson #kidPet,body.ryan-lesson #petCtl,body.ryan-lesson .petfx{display:none !important}
 body.ryan-lesson{padding-bottom:0}
@@ -1384,7 +1468,7 @@ function renderKidbar(){
 
     row.addEventListener("click", function(){
       cleanupMiniGame(); if(state.quiz) state.quiz=null; state.mathGuideOpen=false; state.placeValueOpen=false; state.leaderGuideOpen=false; state.lessonDetailId=null;
-      state.activeKid = k.id; state.profileMenuOpen = false; state.tab = "home";
+      state.activeKid = k.id; state.ryOut = false; state.ryPanel = ""; state.ryLaunch = false; state.annaOut = false; state.annaMail = false; state.annaGear = false; state.annaLaunch = false; state.profileMenuOpen = false; state.tab = "home";
       if(state.leaderMode){ state.leaderMode = false; setLeaderUnlocked(false); }
       renderAll();
     });
@@ -2322,12 +2406,12 @@ function sdChoreTap(item){
   }
   p.then(function(res){ finish(!!(res && res.error && res.error.code!=="23505")); }, function(){ finish(true); });   // 23505 = already checked today (another device): that is fine
 }
-function sdChoreCard(kidId, blockKey, dow){
-  var items = sdChoreItems(kidId, blockKey, dow);
+function sdChoreCard(kidId, blockKey, dow, given, heading){
+  var items = given || sdChoreItems(kidId, blockKey, dow);
   if(!items.length) return null;
   sdChoreLogsLoad(false);
   var c = document.createElement("div"); c.className = "card sd-chores"; c.style.cssText = "margin:10px 0;padding:12px 14px";
-  var h = document.createElement("div"); h.style.cssText = "font-weight:800;margin-bottom:6px"; h.textContent = "\uD83C\uDFE0 Home Quest chores for this time"; c.appendChild(h);
+  var h = document.createElement("div"); h.style.cssText = "font-weight:800;margin-bottom:6px"; h.textContent = heading || "\uD83C\uDFE0 Home Quest chores for this time"; c.appendChild(h);
   items.forEach(function(it){
     var log = sdChoreLogFor(it.id), st = log ? log.status : "";
     var b = document.createElement("button"); b.type = "button"; b.className = "sd-chore-row"; b.dataset.status = st || "open";
@@ -2541,6 +2625,7 @@ function sdBarEl(kidId, st){
 }
 var sdPrevKey = {};
 function sdTick(kid, st){
+  if(kid==="kid1") atClockRefresh();
   var key = st.phase==="running" ? st.idx : st.phase;
   var prev = sdPrevKey[kid]; sdPrevKey[kid] = key;
   if(prev!==undefined && prev!==key){
@@ -2628,7 +2713,7 @@ function sdHelpPanel(kidId, a){
   }, "look");
   if(sdHelperAvailable(kidId)) btn("💬 Ask the helper", function(){
     try{ setDetailsOpen(detailsOpenKey("homehelper", kidId, false, "main"), true); }catch(e){}
-    state.lessonDetailId = null; state.tab = "home"; renderView();
+    state.lessonDetailId = null; state.annaOut = true; state.ryOut = true; state.tab = "home"; renderView();
   }, "helper");
   var askBtn = btn(missing ? "🙋 Ask Mom" : "🙋 Ask for Help", function(){
     out.innerHTML = "";
@@ -2679,6 +2764,497 @@ function sdThinLine(text){
   return sdMk("div", "font-size:13px;color:var(--text-dim);padding:6px 10px;margin:4px 0;border:1px solid var(--border);border-radius:10px;background:var(--paper)", text);
 }
 /* Today for the shared day. Past blocks never lock: they are thin lines, and anything left over comes forward. */
+/* ANNA-TODAY-START: her rainbow Today screen (Mom approved the mockup and her changes, 1 Dec 2026). Anna only, on timed school days. It only reads the day: no lesson or date is changed here.
+   One big button, a visible countdown, stepping stones in the clock's own order, breaks as clouds, a quiet mailbox, chores only at the start and end of the day,
+   and only the fun card at the end waits for chores and sent-back work. The Today screen itself is never locked. */
+function annaTodayOn(kidId, st){
+  return kidId==="kid1" && !state.leaderMode && !!st && !!st.sd && (st.phase==="before" || st.phase==="running" || st.phase==="after");
+}
+var AT_COLORS = ["#ef4444","#f97316","#eab308","#22c55e","#3b82f6","#8b5cf6","#ec4899"];
+function atDone(a){ return (!!a.done) || a.reviewStatus==="flagged" || quizHelpHold(a); }
+function atSentBack(){ return assignmentsFor("kid1", null).filter(function(a){ return a.reviewStatus==="flagged" && !quizHelpHold(a); }); }
+function atChores(dow){
+  var all = [];
+  ["sd_launch","sd_gather","sd_lunch","sd_reset"].forEach(function(k){ all = all.concat(sdChoreItems("kid1", k, dow)); });
+  return all;
+}
+function atChoresLeft(dow){
+  return atChores(dow).filter(function(it){ var l = sdChoreLogFor(it.id); return !l || l.status==="rejected"; });
+}
+/* The day in order: Morning Launch, then each lesson in its clock block, with breaks and lunch as clouds between. */
+function atPath(A, iso){
+  var out = [];
+  SD_BLOCKS.forEach(function(b, i){
+    var bk = sdBlockFor("kid1", b.key);
+    if(b.kind!=="work"){ out.push({type:"cloud", idx:i, label:bk.label, icon:bk.icon, start:b.s}); return; }
+    if(b.key==="sd_launch") out.push({type:"launch", idx:i, label:bk.label, icon:bk.icon, start:b.s});
+    var list = (A.by[b.key] || []).slice(), seen = {};
+    list.sort(function(x, y){ return (sdIsSkipped(x, iso)?1:0) - (sdIsSkipped(y, iso)?1:0); });
+    list.forEach(function(a){
+      var g = a.choiceGroup, pick = false;
+      if(g){
+        var done = list.filter(function(t){ return t.choiceGroup===g && t.done; })[0];
+        if(done){ if(seen[g]) return; seen[g] = 1; a = done; } else pick = true;
+      }
+      out.push({type:"lesson", idx:i, a:a, pick:pick, label:bk.label, icon:bk.icon, start:b.s, why:(A.why[a.id]||[]).length>0});
+    });
+  });
+  return out;
+}
+function atOpen(a){ if(a.reviewStatus==="flagged") state.noteOverride = true; state.lessonDetailId = a.id; renderView(); window.scrollTo(0,0); }
+function atClockText(){
+  var clk = sdClock(), m = clk.mins;
+  if(m < SD_START){ var w = Math.ceil(SD_START-m); return {big:w>90 ? "School starts at "+fmtClock(SD_START) : w+" min until school", frac:null}; }
+  var i = sdBlockIdx(clk.mins);
+  if(i<0) return {big:"School time is over", frac:null};
+  var b = sdBlockFor("kid1", SD_BLOCKS[i].key), left = Math.max(1, Math.ceil(b.e-m));
+  return {big:left+" min left", small:b.label+" until "+fmtClock(b.e), frac:Math.max(0, Math.min(1, (b.e-m)/(b.e-b.s)))};
+}
+function atClockEl(){
+  var t = atClockText(), d = sdMk("div", ""); d.className = "at-clock";
+  d.innerHTML = '<div class="at-left">⏰ '+escapeHtml(t.big)+'</div>'+(t.small ? '<div class="at-until">'+escapeHtml(t.small)+'</div>' : '')+
+    (t.frac!=null ? '<div class="at-bar" aria-hidden="true"><i style="width:'+Math.round(t.frac*100)+'%"></i></div>' : '');
+  return d;
+}
+function atClockRefresh(){ var o = document.querySelector(".at-clock"); if(o) o.replaceWith(atClockEl()); }
+function atBigButton(word, title, icon, onclick){
+  var b = document.createElement("button"); b.type = "button"; b.className = "at-big";
+  b.innerHTML = '<span class="at-word">'+escapeHtml(word)+'</span><span class="at-title">'+(icon ? icon+' ' : '')+escapeHtml(title)+'</span>';
+  b.onclick = onclick;
+  return b;
+}
+function atRainbow(){
+  var arcs = AT_COLORS.slice(0,6).map(function(c, i){ var r = 150-i*13; return '<path d="M '+(160-r)+' 160 A '+r+' '+r+' 0 0 1 '+(160+r)+' 160" fill="none" stroke="'+c+'" stroke-width="13"/>'; }).join("");
+  var cloud = function(x){ return '<g fill="#fff"><circle cx="'+x+'" cy="150" r="20"/><circle cx="'+(x+22)+'" cy="156" r="16"/><circle cx="'+(x-20)+'" cy="157" r="14"/></g>'; };
+  return '<svg viewBox="0 0 320 175" aria-hidden="true">'+arcs+cloud(30)+cloud(288)+'</svg>';
+}
+function atHeader(wrap, fun, sent){
+  var noted = assignmentsFor("kid1", null).filter(function(x){ return x.reviewStatus!=="flagged" && x.noteUnread && x.reviewNote; }).length;
+  var count = sent.length + noted;
+  var top = sdMk("div", ""); top.className = "at-top";
+  var house = document.createElement("button"); house.type = "button"; house.className = "at-round"; house.id = "atHome"; house.innerHTML = "🏠"; house.setAttribute("aria-label", "Home");
+  house.onclick = function(){ state.annaOut = true; goTab("home"); };
+  var right = sdMk("div", "display:flex;gap:8px");
+  var mail = document.createElement("button"); mail.type = "button"; mail.id = "atMail"; mail.className = "at-round"+(fun && sent.length ? " at-wiggle" : "");
+  mail.innerHTML = "📬"+(fun && sent.length ? '<span class="at-flag" aria-hidden="true">🚩</span>' : "")+(count ? '<span class="at-badge">'+count+'</span>' : "");
+  mail.setAttribute("aria-label", "My mail"+(count ? ", "+count+" new" : ""));
+  mail.onclick = function(){ state.annaMail = true; renderView(); window.scrollTo(0,0); };
+  var gear = document.createElement("button"); gear.type = "button"; gear.id = "atGear"; gear.className = "at-round"; gear.innerHTML = "⚙️"; gear.setAttribute("aria-label", "Change view");
+  gear.onclick = function(){ state.annaGear = !state.annaGear; renderView(); };
+  right.appendChild(mail); right.appendChild(gear); top.appendChild(house); top.appendChild(right); wrap.appendChild(top);
+  if(state.annaGear) wrap.appendChild(renderModeToggleRow("kid1"));
+}
+function atMailbox(wrap){
+  var back = document.createElement("button"); back.type = "button"; back.className = "at-big at-small"; back.id = "atMailBack"; back.textContent = "← Back to my day";
+  back.onclick = function(){ state.annaMail = false; renderView(); };
+  wrap.appendChild(back);
+  var sb = sentBackCard("kid1"), kn = kidNotesCard("kid1");
+  if(sb) wrap.appendChild(sb);
+  if(kn) wrap.appendChild(kn);
+  if(!sb && !kn) wrap.appendChild(sdMk("div", "text-align:center;font-weight:800;font-size:18px;padding:24px", "📭 No mail right now."));
+}
+function atStone(n, icon, title, sub, o){
+  var b = document.createElement("button"); b.type = "button"; b.className = "at-stone"+(o.done ? " done" : "")+(o.here ? " here" : "")+(o.later ? " later" : "");
+  b.innerHTML = '<span class="at-dot" style="background:'+AT_COLORS[n%7]+'">'+(o.done ? "⭐" : icon)+'</span><span class="at-text"><b>'+escapeHtml(title)+'</b><small>'+escapeHtml(sub)+'</small></span>';
+  b.style.marginLeft = [0,12,20,26,20,12][n%6]+"px";
+  if(o.onclick) b.onclick = o.onclick; else b.setAttribute("aria-disabled", "true");
+  return b;
+}
+/* The one card that waits: pets, her choice and the Garden School button, until today's chores are ticked and sent-back work is sent again. */
+function atFunCard(dow, sent){
+  var left = atChoresLeft(dow), n = left.length + sent.length;
+  var c = sdMk("div", ""); c.className = "at-fun"+(n ? " locked" : "");
+  if(n){
+    c.innerHTML = '<div class="at-funhead">🔒 '+n+' thing'+(n===1?"":"s")+' first</div><div class="at-funsub">Then your choice time opens.</div>';
+    sent.forEach(function(a){
+      var b = document.createElement("button"); b.type = "button"; b.className = "at-fix"; b.textContent = "↩️ Fix and send again: "+displayTitle(a);
+      b.onclick = function(){ atOpen(a); }; c.appendChild(b);
+    });
+    if(left.length){ var cc = sdChoreCard("kid1", "sd_reset", dow, atChores(dow), "🏠 Tick your Home Quest chores"); if(cc) c.appendChild(cc); }
+  } else {
+    c.innerHTML = '<div class="at-funhead">🌈 Choice time is open!</div>';
+    var pets = document.createElement("button"); pets.type = "button"; pets.className = "at-fix"; pets.id = "atPets"; pets.textContent = "🦄 Play with my pets";
+    pets.onclick = function(){ goTab("home"); setTimeout(function(){ renderPetPanel(); loadPetOwnership(true); }, 50); };
+    var garden = document.createElement("button"); garden.type = "button"; garden.className = "at-fix"; garden.textContent = "🚪 Open My Garden School";
+    garden.onclick = function(){ state.world = true; renderView(); };
+    c.appendChild(pets); c.appendChild(garden);
+  }
+  return c;
+}
+function renderAnnaToday(iso, st){
+  sdChoresLoad(); sdAutoStart(); sdChoreLogsLoad(false);
+  els.view.innerHTML = "";
+  document.body.classList.add("anna-today");
+  var clk = sdClock(), dow = clk.dow, kd = kidData("kid1");
+  var list = assignmentsFor("kid1", iso), A = sdAssign("kid1", list);
+  var warmDone = blockComplete("morning", "kid1", iso, {morning:A.by.sd_launch.filter(function(a){ return !isWarmup(a); })});
+  var path = atPath(A, iso);
+  var running = st.phase==="running", cur = running ? st.idx : (st.phase==="before" ? -1 : SD_BLOCKS.length);
+  var curB = running ? sdBlockFor("kid1", SD_BLOCKS[cur].key) : null;
+  var isDone = function(p){ return p.type==="launch" ? warmDone : atDone(p.a); };
+  var inLaunch = running && SD_BLOCKS[cur].key==="sd_launch";
+  var work = path.filter(function(p){ return p.type==="lesson" || (p.type==="launch" && (inLaunch || isDone(p))); });
+  var todo = work.filter(function(p){ return !isDone(p); });
+  var sent = atSentBack();
+  var finished = !todo.length && list.length>0;
+  var fun = st.phase==="after" || (running && SD_BLOCKS[cur].key==="sd_reset");
+  var allDone = finished && !(fun && sent.length);
+  var mine = todo.filter(function(p){ return p.idx===cur; }), earlier = todo.filter(function(p){ return p.idx<cur; });
+  /* In Mom's work hour, work that needs a grown-up waits. */
+  if(curB && curB.protect) earlier = earlier.filter(function(p){ return !p.why; });
+  var skipped = function(p){ return p.type==="lesson" && sdIsSkipped(p.a, iso); };
+  var queue = mine.concat(earlier); queue.sort(function(x, y){ return (skipped(x)?1:0) - (skipped(y)?1:0); });
+  var now = (st.phase==="before" || (curB && curB.kind!=="work")) ? null : (queue[0] || null);
+  var canAhead = running && curB.kind==="work" && !queue.filter(function(p){ return !skipped(p); }).length;
+
+  var wrap = sdMk("div", ""); wrap.className = "at-wrap"; els.view.appendChild(wrap);
+  atHeader(wrap, fun, sent);
+  if(state.annaMail){ atMailbox(wrap); return; }
+
+  var done = work.length - todo.length, name = kd.name || "Anna";
+  var hello = allDone ? "You did it, "+name+"!" : (done ? done+" star"+(done===1?"":"s")+"! Keep going! 🌟" : "Good morning, "+name+"! 🦄");
+  var hero = sdMk("div", ""); hero.className = "at-hero";
+  hero.innerHTML = atRainbow()+'<div class="at-face">'+avatarHtml("kid1", "at-av")+'</div><h2>'+escapeHtml(hello)+'</h2>';
+  wrap.appendChild(hero);
+  if(st.phase!=="after") wrap.appendChild(atClockEl());
+
+  if(st.phase==="before"){
+    wrap.appendChild(sdMk("div", "text-align:center;font-weight:800;font-size:17px;margin:8px 0", "Do your morning chores first. 🌞"));
+    var c0 = sdChoreCard("kid1", "sd_launch", dow); if(c0) wrap.appendChild(c0);
+  } else if(curB && curB.kind!=="work"){
+    var br = sdMk("div", ""); br.className = "at-break";
+    br.innerHTML = '<div class="at-funhead">'+curB.icon+' '+escapeHtml(curB.label)+' time!</div><div class="at-funsub">No work now. The Garden School gate is open.</div>';
+    br.appendChild(atBigButton("▶ PLAY", "Garden School", "🚪", function(){ state.world = true; renderView(); }));
+    wrap.appendChild(br);
+    wrap.appendChild(sdBreakCard("kid1", iso));
+    var gc = sdGatherCard(A, cur); if(gc) wrap.appendChild(gc);
+  } else if(now && !(now.type==="launch" && inLaunch)){
+    var title = now.type==="launch" ? now.label : displayTitle(now.a);
+    var word = done ? "▶ NEXT" : "▶ START";
+    var row = sdMk("div", "display:flex;align-items:center;gap:4px");
+    var big = atBigButton(word, title, now.type==="launch" ? now.icon : "", function(){ if(now.type==="launch"){ state.annaLaunch = true; renderView(); } else atOpen(now.a); });
+    big.style.flex = "1"; row.appendChild(big); row.appendChild(sdSpeakBtn((done?"Next":"Start")+". "+title)); wrap.appendChild(row);
+  }
+  else if(canAhead && !finished && list.length) wrap.appendChild(sdMk("div", "text-align:center;font-weight:800;font-size:18px;background:#fff;border-radius:16px;padding:12px;margin:6px 0", "⭐ All done for this time! You can play your next stone or wait."));
+  /* Morning Launch opens right here, in its own time or when she taps it. */
+  if(!warmDone && st.phase!=="before" && ((running && SD_BLOCKS[cur].key==="sd_launch") || state.annaLaunch)){
+    var ml = sdMk("div", "margin:10px 0"); ml.className = "card"; ml.appendChild(renderMorningLaunch("kid1", iso)); wrap.appendChild(ml);
+  }
+  if(running && SD_BLOCKS[cur].key==="sd_launch"){ var c1 = sdChoreCard("kid1", "sd_launch", dow); if(c1) wrap.appendChild(c1); }
+  if(curB && curB.protect){
+    var quiet = sdMk("div", ""); quiet.className = "at-quiet"; quiet.innerHTML = sdQuietLines(st.m, iso); wrap.appendChild(quiet);
+    if(todo.some(function(p){ return p.why && p.idx<=cur; })) wrap.appendChild(sdWaitNotice());
+    var helpFor = queue.filter(function(p){ return p.type==="lesson"; })[0];
+    if(helpFor) wrap.appendChild(sdHelpPanel("kid1", helpFor.a));
+  }
+  if(allDone){
+    var stars = sdMk("div", ""); stars.className = "at-fun";
+    stars.innerHTML = '<div class="at-funhead">🌈 Rainbow done!</div><div style="font-size:26px;text-align:center">'+new Array(Math.min(work.length, 10)+1).join("⭐")+'</div>';
+    if(!fun) stars.appendChild(sdMk("div", "font-weight:800;margin-top:6px", "Choice time starts at "+fmtClock(sdBlockFor("kid1", "sd_reset").s)+"."));
+    wrap.appendChild(stars);
+  }
+  if(fun) wrap.appendChild(atFunCard(dow, sent));
+
+  /* the path */
+  var stones = sdMk("div", ""); stones.className = "at-path"; var n = 0;
+  if(!list.length) stones.appendChild(sdMk("div", "text-align:center;padding:14px;font-weight:700", "No lessons are on the list today."));
+  path.forEach(function(p){
+    if(p.type==="cloud"){
+      var cl = sdMk("div", ""); cl.className = "at-cloud"+(p.idx===cur ? " here" : "");
+      cl.textContent = "☁️ "+p.label+" · "+fmtClock(p.start); stones.appendChild(cl); return;
+    }
+    var dn = isDone(p), here = !!now && (now===p), later = p.idx>cur && !dn;
+    var title = p.type==="launch" ? p.label : displayTitle(p.a);
+    var sub = (fun && p.type==="lesson" && p.a.reviewStatus==="flagged") ? "Fix it at the bottom" : dn ? "You did it!" : here ? "You are here 🦄" : later ? "At "+fmtClock(p.start) : p.type==="launch" ? "Not done yet. Tap to do it" : p.label;
+    if(p.pick && !dn) sub += " · pick one";
+    var held = !dn && curB && curB.protect && p.why && p.idx<cur;
+    if(held) sub = "After Mom's work hour";
+    if(!dn && p.type==="lesson" && sdIsSkipped(p.a, iso)) sub = "Saved for Mom's check";
+    if(!dn && p.type==="lesson" && quizHelpHold(p.a)) sub = "Waiting for a grown-up";
+    var openable = st.phase!=="before" && !held && (!later || (canAhead && !p.why && p.type==="lesson"));
+    var click = null;
+    if(p.type==="lesson") click = (openable || p.a.done) ? function(){ atOpen(p.a); } : null;
+    else if(openable && !dn) click = function(){ state.annaLaunch = true; renderView(); window.scrollTo(0,0); };
+    stones.appendChild(atStone(n++, p.icon, title, sub, {done:dn, here:here, later:later && !openable, onclick:click}));
+  });
+  if(fun) sent.forEach(function(a){ stones.appendChild(atStone(n++, "↩️", displayTitle(a), "Fix and send again", {onclick:function(){ atOpen(a); }})); });
+  wrap.appendChild(stones);
+}
+/* ANNA-TODAY-END */
+
+/* RYAN-TODAY-START: his new Today screen (Mom approved mockups 23 and 24 and the fun-card lock, 1 Dec 2026). Ryan only, on timed school days. It only reads the day: no lesson or date is changed here.
+   One thing to do now with a visible countdown, short folds for the rest, a quiet mailbox, chores only at the start and end of the day, and only the Ryan OS card waits. */
+function ryTodayOn(kidId, st){ return ryanKid(kidId) && !!st && !!st.sd && (st.phase==="before" || st.phase==="running" || st.phase==="after"); }
+function ryDone(a){ return (!!a.done) || a.reviewStatus==="flagged" || quizHelpHold(a); }
+function ryFunLesson(a){ return /^Workshop: Your time/i.test(String(a.title||"").trim()); }
+function rySentBack(){ return assignmentsFor("kid2", null).filter(function(a){ return a.reviewStatus==="flagged" && !quizHelpHold(a); }); }
+function ryChores(dow){
+  var all = [];
+  ["sd_launch","sd_gather","sd_lunch","sd_reset"].forEach(function(k){ all = all.concat(sdChoreItems("kid2", k, dow)); });
+  return all;
+}
+function ryChoresLeft(dow){ return ryChores(dow).filter(function(it){ var l = sdChoreLogFor(it.id); return !l || l.status==="rejected"; }); }
+
+/* ---- Read time: a lesson with no writing boxes has to be open on screen for at least 10 minutes before it can be turned in (Mom, 1 Dec 2026). ---- */
+var RY_READ_MIN = 600, ryReadMem = {};
+/* Lessons in state carry no id of their own: always put it back, or every lesson would share one timer. */
+function ryWithId(id, fallback){ return Object.assign({}, state.assignments[id] || fallback, {id:id}); }
+function ryReadSeconds(id){
+  var v = 0; try{ v = +localStorage.getItem("al_read_"+id) || 0; }catch(e){}
+  return Math.max(v, ryReadMem[id] || 0);
+}
+function ryReadNeed(a){
+  var words = String(a.passage||"").split(/\s+/).filter(Boolean).length;
+  return Math.max(RY_READ_MIN, Math.ceil(words/80)*60);
+}
+/* Seconds still to go, or 0 when this lesson is not one of these. Free time is not a lesson to read, and work already sent in or sent back is left alone. */
+function ryReadLeft(a){
+  if(!a || a.done || state.leaderUnlocked || !ryanKid(a.kidId) || !a.passage || ryanHasBoxes(a) || ryFunLesson(a) || a.reviewStatus || a.submittedAt) return 0;
+  return Math.max(0, ryReadNeed(a) - ryReadSeconds(a.id));
+}
+function ryMMSS(sec){ sec = Math.max(0, Math.ceil(sec)); var s = sec%60; return Math.floor(sec/60)+":"+(s<10 ? "0" : "")+s; }
+function ryReadMessage(left){ return "Read it first, sir. "+ryMMSS(left)+" to go."; }
+function ryReadPaint(a){
+  var left = ryReadLeft(a), line = document.getElementById("ryRead"), btn = document.getElementById("ryTurnIn");
+  if(line) line.textContent = left ? "\u23F1 Reading time: "+ryMMSS(left)+" to go. It counts while this lesson is on screen." : "\u2705 Reading time done. You can turn it in.";
+  if(btn && !a.done) btn.textContent = left ? "\uD83D\uDCD6 Keep reading: "+ryMMSS(left) : "\u2705 Save and turn it in";
+}
+function ryReadTick(){
+  var id = state.lessonDetailId, a = id && state.assignments[id] && ryWithId(id);
+  if(!a || !document.getElementById("ryRead") || document.visibilityState!=="visible") return;
+  if(!ryReadLeft(a)) return ryReadPaint(a);
+  var v = ryReadSeconds(a.id) + 1; ryReadMem[a.id] = v;
+  try{ localStorage.setItem("al_read_"+a.id, String(v)); }catch(e){}
+  ryReadPaint(a);
+}
+var ryReadTimer = setInterval(ryReadTick, 1000);
+
+/* ---- The screen ---- */
+function ryEl(cls, html){ var d = document.createElement("div"); d.className = cls; if(html!=null) d.innerHTML = html; return d; }
+function ryBtn(cls, html, onclick, id){ var b = document.createElement("button"); b.type = "button"; b.className = cls; b.innerHTML = html; if(id) b.id = id; b.onclick = onclick; return b; }
+function ryOpen(a){ if(a.reviewStatus==="flagged") state.noteOverride = true; state.lessonDetailId = a.id; renderView(); window.scrollTo(0,0); }
+function ryPanel(name){ state.ryPanel = state.ryPanel===name ? "" : name; renderView(); window.scrollTo(0,0); }
+function ryTimeLeft(){
+  var clk = sdClock(), m = clk.mins;
+  if(m < SD_START) return {sec:(SD_START-m)*60, frac:1, word:"to go"};
+  var i = sdBlockIdx(m); if(i<0) return null;
+  var b = sdBlockFor("kid2", SD_BLOCKS[i].key);
+  return {sec:(b.e-m)*60, frac:Math.max(0, Math.min(1, (b.e-m)/(b.e-b.s))), word:"left"};
+}
+function ryClockHtml(){
+  var t = ryTimeLeft(); if(!t) return "";
+  var big = t.sec>=5400 ? fmtClock(SD_START) : ryMMSS(t.sec);
+  return '<div class="rt-time"><b>'+big+'</b><small>'+(t.sec>=5400 ? "start" : t.word)+'</small></div>';
+}
+function ryClockRefresh(){
+  var host = document.querySelector(".rt-clock"); if(!host) return;
+  var t = ryTimeLeft(), fill = document.querySelector(".rt-bar i");
+  host.innerHTML = ryClockHtml(); if(t && fill) fill.style.width = Math.round(t.frac*100)+"%";
+}
+var ryClockTimer = setInterval(ryClockRefresh, 1000);
+function ryNowCard(tag, title, extra){
+  var t = ryTimeLeft(), c = ryEl("rt-card");
+  c.innerHTML = '<div class="rt-head"><span class="rt-tag">'+escapeHtml(tag)+'</span><span class="rt-clock">'+ryClockHtml()+'</span></div>'+
+    (t ? '<div class="rt-bar" aria-hidden="true"><i style="width:'+Math.round(t.frac*100)+'%"></i></div>' : '')+
+    '<div class="rt-title">'+escapeHtml(title)+'</div>'+(extra ? '<div class="rt-sub">'+extra+'</div>' : '');
+  return c;
+}
+function ryRow(text, onclick){ return ryBtn("rt-row", '<span>'+escapeHtml(text)+'</span><span aria-hidden="true">\u25B6</span>', onclick); }
+function ryFold(name, label, count, iso, openByDefault){
+  var d = document.createElement("details"); d.className = "rt-fold"; d.setAttribute("data-rt", name);
+  var k = detailsOpenKey("rt", "kid2", false, name+"-"+iso); if(isDetailsOpen(k) || openByDefault) d.open = true;
+  d.addEventListener("toggle", function(){ setDetailsOpen(k, d.open); });
+  d.innerHTML = '<summary><span>'+escapeHtml(label)+'</span><span>'+escapeHtml(String(count))+'</span></summary>';
+  return d;
+}
+function ryWorldButton(){ return ryBtn("rt-go", "\uD83D\uDDFA\uFE0F OPEN FORGE WORLD \u25B6", function(){ state.world = true; renderView(); }, "rtWorld"); }
+/* The one card that waits: Ryan OS and Forge World time, until today's chores are ticked and sent-back work is sent again. */
+function ryFunCard(dow, sent, workshop){
+  var left = ryChoresLeft(dow), n = left.length + sent.length;
+  var c = ryEl("rt-card rt-fun"+(n ? " locked" : ""));
+  if(n){
+    c.innerHTML = '<div class="rt-head"><span class="rt-tag">FUN TIME</span></div><div class="rt-title">\uD83D\uDD12 Ryan OS</div><div class="rt-sub"><b>'+n+' thing'+(n===1?"":"s")+' first:</b></div>';
+    sent.forEach(function(a){ c.appendChild(ryRow("\uD83D\uDD01 Fix: "+displayTitle(a), function(){ ryOpen(a); })); });
+    if(left.length){ var cc = sdChoreCard("kid2", "sd_reset", dow, ryChores(dow), "\uD83C\uDFE0 Home Quest chores"); if(cc) c.appendChild(cc); }
+  } else {
+    c.innerHTML = '<div class="rt-head"><span class="rt-tag">FUN TIME</span></div><div class="rt-title">Ryan OS and the Workshop</div>';
+    if(workshop) c.appendChild(ryBtn("rt-go", "OPEN \u25B6", function(){ ryOpen(workshop); }, "rtWorkshop"));
+    c.appendChild(ryWorldButton());
+  }
+  return c;
+}
+function ryShell(){
+  els.view.innerHTML = "";
+  document.body.classList.add("ryan-today");
+  var wrap = ryEl("rt-wrap"); els.view.appendChild(wrap);
+  return wrap;
+}
+function renderRyanToday(iso, st){
+  sdChoresLoad(); sdAutoStart(); sdChoreLogsLoad(false);
+  var wrap = ryShell(), clk = sdClock(), dow = clk.dow, kd = kidData("kid2");
+  var list = assignmentsFor("kid2", iso), A = sdAssign("kid2", list);
+  var warmDone = blockComplete("morning", "kid2", iso, {morning:A.by.sd_launch});
+  var running = st.phase==="running", cur = running ? st.idx : (st.phase==="before" ? -1 : SD_BLOCKS.length);
+  var curB = running ? sdBlockFor("kid2", SD_BLOCKS[cur].key) : null;
+  var fun = st.phase==="after" || (running && curB.key==="sd_reset");
+  var sent = rySentBack();
+  var skipped = function(a){ return sdIsSkipped(a, iso); };
+
+  /* every lesson of the day with the block it belongs to */
+  var all = [], workshop = null;
+  SD_BLOCKS.forEach(function(b, i){
+    var ls = (A.by[b.key] || []).slice();
+    ls.forEach(function(a){
+      if(a.choiceGroup && !a.done && ls.some(function(x){ return x.choiceGroup===a.choiceGroup && x.done; })) return;   // the other choice was taken
+      if(ryFunLesson(a)){ workshop = a; return; }
+      all.push({a:a, idx:i, key:b.key, why:(A.why[a.id]||[]).length>0});
+    });
+  });
+  var undone = all.filter(function(p){ return !ryDone(p.a); });
+  var mine = undone.filter(function(p){ return p.idx===cur; });
+  var earlier = undone.filter(function(p){ return p.idx<cur; });
+  var saved = [];
+  if(curB && curB.protect){ saved = earlier.filter(function(p){ return p.why; }); earlier = earlier.filter(function(p){ return !p.why; }); }
+  var queue = mine.concat(earlier); queue.sort(function(x, y){ return (skipped(x.a)?1:0) - (skipped(y.a)?1:0); });
+
+  /* top bar */
+  var count = sent.length + assignmentsFor("kid2", null).filter(function(x){ return x.reviewStatus!=="flagged" && x.noteUnread && x.reviewNote; }).length;
+  var top = ryEl("rt-top");
+  top.appendChild(ryBtn("rt-btn", "\u25C0 Home", function(){ state.ryOut = true; goTab("home"); }, "rtHome"));
+  top.appendChild(ryEl("rt-date", escapeHtml(fmtDate(iso))));
+  top.appendChild(ryEl("rt-streak", "\uD83D\uDD25 "+(kd.streak||0)));
+  var mail = ryBtn("rt-btn rt-mail", "\uD83D\uDCEC"+(count ? '<span class="rt-badge">'+count+'</span>' : ''), function(){ ryPanel("mail"); }, "rtMail");
+  mail.setAttribute("aria-label", "Mailbox"+(count ? ", "+count+" new" : ""));
+  top.appendChild(mail); wrap.appendChild(top);
+
+  var bottom = ryEl("rt-bottom");
+  if(sdHelperAvailable("kid2")) bottom.appendChild(ryBtn("rt-btn", "\u25C9 Ask J.A.R.V.I.S.", function(){ ryPanel("ask"); }, "rtAsk"));
+  bottom.appendChild(ryBtn("rt-btn", "\uD83D\uDC3E Pet", function(){ state.ryOut = true; goTab("home"); setTimeout(function(){ renderPetPanel(); loadPetOwnership(true); }, 50); }, "rtPet"));
+  bottom.appendChild(ryBtn("rt-btn", "\u2699 More", function(){ ryPanel("more"); }, "rtMore"));
+
+  if(state.ryPanel){
+    wrap.appendChild(ryBtn("rt-btn rt-wide", state.ryPanel==="mail" ? "Close the mailbox" : "Back to today", function(){ ryPanel(""); }, "rtClose"));
+    if(state.ryPanel==="mail"){
+      var sb = sentBackCard("kid2"), kn = kidNotesCard("kid2");
+      if(sb) wrap.appendChild(sb);
+      if(kn) wrap.appendChild(kn);
+      if(!sb && !kn) wrap.appendChild(ryEl("rt-card", '<div class="rt-title">No mail, sir.</div>'));
+    } else if(state.ryPanel==="ask"){
+      setDetailsOpen(detailsOpenKey("homehelper", "kid2", false, "main"), true);
+      var h = kidHelperCard("kid2"); if(h){ h.open = true; wrap.appendChild(h); }
+    } else {
+      wrap.appendChild(renderModeToggleRow("kid2"));
+      if(!isFocusMode("kid2")) [["\uD83D\uDCC5 Planner","week"],["\uD83D\uDCDA Library","library"],["\u2694 Arena","arena"],["\u2705 Completed","completed"]].forEach(function(t){
+        wrap.appendChild(ryBtn("rt-btn rt-wide", t[0], function(){ goTab(t[1]); }));
+      });
+    }
+    wrap.appendChild(bottom);
+    return;
+  }
+
+  /* sent-back work only shouts at the end of the day */
+  if(fun && sent.length) wrap.appendChild(ryBtn("rt-flag", '<span class="rt-wiggle" aria-hidden="true">\uD83D\uDCEC\uD83D\uDEA9</span><span>'+sent.length+' came back</span>', function(){ ryPanel("mail"); }, "rtFlag"));
+
+  var say = st.phase==="before" ? "Good morning, sir. We begin shortly." : (curB && curB.key==="sd_launch") ? "The Briefing first, sir." : (curB && curB.kind==="work" && !fun && queue.length>1) ? "One at a time. This one first." : "";
+  if(say) wrap.appendChild(ryEl("rt-say", "\u25C9 "+escapeHtml(say)));
+
+  var showWork = function(){
+    var first = queue[0], others = queue.slice(1).filter(function(p){ return p.idx===cur; });
+    var extra = [];
+    if(first.a.video) extra.push("\uD83C\uDFA5 Video inside");
+    if(first.a.xp) extra.push("+"+first.a.xp+" XP");
+    if(quizHelpHold(first.a)) extra.push("Waiting for a grown-up");
+    var c = ryNowCard(curB && curB.key==="sd_reset" ? "2:20 TIME" : "DO THIS NOW", displayTitle(first.a), extra.map(escapeHtml).join(" \u00B7 "));
+    c.appendChild(ryBtn("rt-go", "OPEN \u25B6", function(){ ryOpen(first.a); }, "rtOpen"));
+    if(others.length){
+      c.appendChild(ryEl("rt-then", "<b>"+(first.a.choiceGroup ? "Or pick:" : "Then:")+"</b>"));
+      others.forEach(function(p){ c.appendChild(ryRow(displayTitle(p.a), function(){ ryOpen(p.a); })); });
+    }
+    wrap.appendChild(c);
+  };
+
+  if(st.phase==="before"){
+    wrap.appendChild(ryNowCard("SCHOOL STARTS", "First: "+sdBlockFor("kid2", "sd_launch").label+" at "+fmtClock(SD_START)));
+    var c0 = sdChoreCard("kid2", "sd_launch", dow); if(c0) wrap.appendChild(c0);
+  } else if(curB && curB.kind!=="work"){
+    var lunch = curB.key==="sd_lunch";
+    wrap.appendChild(ryNowCard(lunch ? "LUNCH" : "BREAK", lunch ? "Screens off while you eat and play." : "Snack and move, sir."));
+    wrap.appendChild(ryWorldButton());
+    var gc = sdGatherCard(A, cur); if(gc) wrap.appendChild(gc);
+  } else if(st.phase!=="after" || queue.length){
+    if(curB && curB.protect){
+      var quiet = ryEl("rt-card rt-quiet", sdQuietLines(st.m, iso)); wrap.appendChild(quiet);
+      if(undone.some(function(p){ return p.why && p.idx<=cur; })) wrap.appendChild(sdWaitNotice());
+    }
+    if(queue.length) showWork();
+    else if(curB && curB.key==="sd_launch") wrap.appendChild(ryNowCard("DO THIS NOW", curB.label));
+    else if(curB && curB.key==="sd_reset") wrap.appendChild(ryNowCard("2:20 TIME", sent.length ? "Fix what came back, sir." : "All clear, sir."));
+    else if(curB){
+      var nx = SD_BLOCKS[cur+1] ? sdBlockFor("kid2", SD_BLOCKS[cur+1].key) : null;
+      wrap.appendChild(ryNowCard("ALL DONE FOR NOW", nx ? "Next: "+nx.label+" at "+fmtClock(nx.s) : "Nothing else for this time."));
+      var ahead = undone.filter(function(p){ return p.idx>cur && !p.why; });
+      if(ahead.length){
+        var g = ryEl("rt-card", '<div class="rt-sub"><b>Get ahead (optional)</b></div>');
+        ahead.slice(0, 3).forEach(function(p){ g.appendChild(ryRow(displayTitle(p.a), function(){ ryOpen(p.a); })); });
+        wrap.appendChild(g);
+      }
+    }
+    if(curB && curB.protect){ var hf = queue[0]; if(hf) wrap.appendChild(sdHelpPanel("kid2", hf.a)); }
+  }
+  /* The Briefing opens right here: in its own time, or from "Still to do". */
+  if(!warmDone && st.phase!=="before" && ((running && curB.key==="sd_launch") || state.ryLaunch)){
+    var ml = ryEl("card"); ml.appendChild(renderMorningLaunch("kid2", iso)); wrap.appendChild(ml);
+  }
+  if(running && curB.key==="sd_launch"){ var c1 = sdChoreCard("kid2", "sd_launch", dow); if(c1) wrap.appendChild(c1); }
+
+  if(st.phase==="after" && !queue.length){
+    var uc = sdUnitCounts(list);
+    wrap.appendChild(ryEl("rt-card rt-center", '<div style="font-size:34px">\uD83C\uDFC6</div><div class="rt-title">School is done, sir.</div><div class="rt-sub">'+uc.done+' of '+uc.total+' done</div>'));
+  }
+  if(fun) wrap.appendChild(ryFunCard(dow, sent, workshop));
+
+  if(saved.length){
+    var sf = ryFold("saved", "Saved for after the 11:20 hour", saved.length, iso);
+    saved.forEach(function(p){ sf.appendChild(ryRow(displayTitle(p.a), function(){ ryOpen(p.a); })); });
+    wrap.appendChild(sf);
+  }
+  /* what the big card is not already showing */
+  var rest = earlier.filter(function(p){ return !(curB && curB.kind==="work" && p===queue[0]); });
+  var held = all.filter(function(p){ return !p.a.done && quizHelpHold(p.a); });
+  var launchLeft = !warmDone && running && curB.key!=="sd_launch";
+  if(rest.length || launchLeft){
+    var ef = ryFold("earlier", "Still to do from earlier", rest.length + (launchLeft ? 1 : 0), iso);
+    if(launchLeft) ef.appendChild(ryRow("Finish your Briefing", function(){ state.ryLaunch = true; renderView(); }));
+    rest.forEach(function(p){ ef.appendChild(ryRow(displayTitle(p.a), function(){ ryOpen(p.a); })); });
+    wrap.appendChild(ef);
+  }
+  if(held.length){
+    var hc = ryEl("rt-card", '<div class="rt-sub"><b>Waiting for a grown-up</b></div>');
+    held.forEach(function(p){ hc.appendChild(ryRow(displayTitle(p.a), function(){ ryOpen(p.a); })); });
+    wrap.appendChild(hc);
+  }
+  var doneToday = all.filter(function(p){ return p.a.done; });
+  if(doneToday.length){
+    var df = ryFold("done", "Done today", doneToday.length, iso);
+    doneToday.forEach(function(p){ df.appendChild(ryRow("\u2705 "+displayTitle(p.a), function(){ ryOpen(p.a); })); });
+    wrap.appendChild(df);
+  }
+  var later = SD_BLOCKS.filter(function(b, i){ return i > cur; });
+  if(later.length){
+    var firstB = sdBlockFor("kid2", later[0].key);
+    var lf = ryFold("later", "Later today", firstB.label+" at "+fmtClock(firstB.s), iso);
+    later.forEach(function(b){
+      var bk = sdBlockFor("kid2", b.key);
+      lf.appendChild(ryEl("rt-later", '<b>'+escapeHtml(bk.label)+'</b><span>'+fmtClock(b.s)+'</span>'));
+      undone.filter(function(p){ return p.key===b.key; }).forEach(function(p){ lf.appendChild(ryRow(displayTitle(p.a), function(){ ryOpen(p.a); })); });
+    });
+    wrap.appendChild(lf);
+  }
+  var rp = ryanProjectCard(); if(rp && !(curB && curB.kind!=="work") && !fun) wrap.appendChild(rp);
+  wrap.appendChild(bottom);
+}
+/* RYAN-TODAY-END */
+
 function renderSharedToday(kidId, iso, st){
   sdChoresLoad(); sdAutoStart();
   var anna = kidId==="kid1", clk = sdClock(), dow = clk.dow, view = els.view;
@@ -3165,6 +3741,9 @@ function renderSchoolDone(kidId){
     '<button class="primary-btn" id="sdMore" type="button" style="margin-top:14px">Show me different ideas</button>'+
     '<div class="muted" style="margin-top:14px;font-size:13px">Want more learning time? Ask Mom or Dad. They can add extra time.</div>';
   var sbd = sentBackCard(kidId); if(sbd){ sbd.style.marginTop = "12px"; els.view.appendChild(sbd); }
+  if(!anna && sdOn() && !state.leaderMode){ sdChoresLoad(); sdChoreLogsLoad(false); var rySent = rySentBack(); if(ryChoresLeft(sdClock().dow).length || rySent.length) els.view.appendChild(ryFunCard(sdClock().dow, rySent, null)); }
+  if(anna && sdOn()) sdChoresLoad();
+  if(anna && sdOn() && atChoresLeft(sdClock().dow).length){ sdChoreLogsLoad(false); var atc = sdChoreCard(kidId, "sd_reset", sdClock().dow, atChores(sdClock().dow), "\uD83C\uDFE0 Chores first, then your choice time"); if(atc) els.view.appendChild(atc); }
   var knd = kidNotesCard(kidId); if(knd){ knd.style.marginTop = "12px"; els.view.appendChild(knd); }
   els.view.appendChild(wrap);
   wrap.querySelector("#sdMore").onclick = function(){ renderSchoolDone(kidId); };
@@ -3329,6 +3908,10 @@ function syncTabs(){
   Array.prototype.forEach.call(els.tabs.querySelectorAll(".tab"), function(t){ t.classList.toggle("active", t.dataset.tab===eff); });
 }
 function goTab(t){
+  state.ryPanel = ""; state.ryLaunch = false;
+  if(t!=="home") state.ryOut = false;
+  if(t!=="home") state.annaOut = false;
+  state.annaMail = false; state.annaGear = false; state.annaLaunch = false;
   state.tab = t; state.quiz = null; state.mathGuideOpen = false; state.placeValueOpen = false; state.leaderGuideOpen = false; state.lessonDetailId = null; state.lore = null; state.world = null;
   cleanupMiniGame(); syncTabs(); renderView();
 }
@@ -3566,7 +4149,8 @@ function liveWorldCard(){
   b.onclick = function(){ var g = Object.assign({}, familyGoal(), {liveWorld:!on}); saveFamilyGoal(g, true); renderLeaderArea(); };
   c.appendChild(b); return c;
 }
-function worldUnlocked(kid){ var l = assignmentsFor(kid, todayISO()); return !l.length || l.every(function(a){ return a.done || quizHelpHold(a); }); }
+function worldBreakNow(kid){ if(!sdOn()) return false; var st = planNow(kid, new Date()); return st.phase==="running" && !!st.item && sdBlockFor(kid, st.item.key).kind==="break"; }
+function worldUnlocked(kid){ if(worldBreakNow(kid)) return true; var l = assignmentsFor(kid, todayISO()); return !l.length || l.every(function(a){ return a.done || quizHelpHold(a); }); }
 function worldFrameUrl(kid, which){
   var d = worldData(kid), p = {id:kid, name:kidData(kid).name || "Explorer", look:d.look, wear:d.wear, unlocked:worldUnlocked(kid), jobs:worldJobsFor(kid),
     house:{items:d.house.items, floor:(kid==="kid1" ? "#f6cfe0" : "#c9a36b"), roof:d.look.outfit}, deliv:{left:worldDeliveriesLeft(d)}, brain:{left:worldBrainLeft(d)}, qs:worldQuestionPool(kid)};
@@ -4336,6 +4920,8 @@ function renderViewCore(){
   syncKidSkin();
   syncTabs();
   document.body.classList.remove("ryan-lesson");   // only Ryan's lesson page adds it back
+  document.body.classList.remove("anna-today");    // only her rainbow Today adds it back
+  document.body.classList.remove("ryan-today");    // only his new Today adds it back
   if(state.leaderMode){ cleanupMiniGame(); return renderLeaderArea(); }
   petViewTip(state.lessonDetailId!=null ? "lesson" : (state.quiz||state.miniGame) ? "game" : state.tab);
   if(planIsOver(state.activeKid) && !(state.noteOverride && state.lessonDetailId!=null) && !(state.world && state.lessonDetailId==null)){ cleanupMiniGame(); return renderSchoolDone(state.activeKid); }
@@ -5314,7 +5900,7 @@ function taskRow(a){
     '<div class="task-xp">+'+a.xp+' XP</div>'+
     (state.leaderUnlocked ? '<button class="del" title="Remove (leader only)">✕</button>' : '');
   /* Ryan: a lesson with writing boxes opens from here instead of being ticked off unseen. Undoing a finished one is as before. */
-  if(ryanKid(a.kidId) && !a.done && !state.leaderUnlocked && ryanHasBoxes(a)){
+  if(ryanKid(a.kidId) && !a.done && !state.leaderUnlocked && (ryanHasBoxes(a) || ryReadLeft(a))){
     var openBtn = row.querySelector(".check");
     openBtn.className = "check ry-open"; openBtn.setAttribute("aria-label", "Open the lesson"); openBtn.innerHTML = "Open<br>\u25B6"; openBtn.dataset.open = "1";
   }
@@ -5492,6 +6078,7 @@ function toggleAssignment(a){
   if(cur0.reviewStatus==="approved" && cur0.done && !state.leaderUnlocked){ toast("\uD83D\uDD12 This was already checked and approved, so it can't be changed."); return; }
   var willDone = !cur0.done;
   if(willDone && !state.leaderUnlocked){ var qgMsg = quizGateMessage(cur0, a.kidId); if(qgMsg){ toast(qgMsg); return; } }
+  if(willDone){ var ryWait = ryReadLeft(ryWithId(a.id, cur0)); if(ryWait){ toast(ryReadMessage(ryWait)); return; } }
   var doneAt = willDone ? new Date().toISOString() : null;
   if(state.assignments[a.id]){ state.assignments[a.id].done = willDone; state.assignments[a.id].doneAt = doneAt; renderView(); }
   db.doc("assignments/"+a.id).update({done: willDone, doneAt: doneAt});
@@ -5909,6 +6496,8 @@ function renderToday(){
   var kidId = state.activeKid;
   var iso = todayISO();
   var focusOn = isFocusMode(kidId);
+  if(kidId==="kid2" && !state.leaderMode && !state.ryOut && sdOn() && (state.tab==="today" || focusOn)){ var rySt = planNow(kidId, new Date()); if(ryTodayOn(kidId, rySt)){ renderRyanToday(iso, rySt); return; } }
+  if(kidId==="kid1" && !state.leaderMode && !state.annaOut && sdOn() && (state.tab==="today" || focusOn)){ var atSt = planNow(kidId, new Date()); if(annaTodayOn(kidId, atSt)){ renderAnnaToday(iso, atSt); return; } }
   if((state.tab==="home" || isFocusMode(kidId)) && jarvisDay()) els.view.appendChild(jarvisReturnButton());
 
   var title = document.createElement("div");
@@ -6837,7 +7426,7 @@ function plannerCompactTask(a){
   el.innerHTML =
     '<button class="check'+(a.done?" done":"")+'" aria-label="Mark complete" style="width:18px;height:18px;flex:none"><svg viewBox="0 0 24 24"><polyline points="4 13 9 18 20 6"/></svg></button>'+
     '<span class="pt-title'+(a.done?" done":"")+'">'+escapeHtml(displayTitle(a, a.title.length>50?a.title.slice(0,50)+"…":a.title))+'</span>';
-  el.querySelector(".check").onclick = function(e){ e.stopPropagation(); toggleAssignment(a); };
+  el.querySelector(".check").onclick = function(e){ e.stopPropagation(); if(ryReadLeft(a)){ state.lessonDetailId = a.id; renderView(); window.scrollTo(0,0); return; } toggleAssignment(a); };
   el.onclick = function(){ state.lessonDetailId = a.id; renderView(); };
   return el;
 }
@@ -10979,6 +11568,8 @@ function renderLessonDetail(){
   doneBtn.onclick = function(){
     /* Held turn-in: no saveWork() here, so the lesson is NOT stamped as submitted (that would put it in Mom's queue and the helper's auto-check). Typing is already kept as a draft as it happens. */
     if(!a.done && !state.leaderUnlocked){ var qg = quizGateMessage(a, state.activeKid); if(qg){ toast(qg); var qw = document.getElementById("quickCheckWrap"); if(qw && qw.scrollIntoView) qw.scrollIntoView({behavior:"smooth", block:"center"}); return; } }
+    /* No writing boxes: not sent in until it has had its reading time (saveWork would stamp it as sent in). */
+    if(!a.done){ var ryW = ryReadLeft(ryWithId(a.id, a)); if(ryW){ toast(ryReadMessage(ryW)); return; } }
     var turnIn = function(){ saveWork(); toggleAssignment(a); state.lessonDetailId = null; renderView(); };
     var empty = (ry && !a.done && !state.leaderUnlocked) ? ryanEmptyBoxes(card) : [];
     if(!empty.length) return turnIn();
@@ -10995,7 +11586,13 @@ function renderLessonDetail(){
     doneBtn.textContent = "💾 Save my fixes (your credit stays)";
     doneBtn.onclick = function(){ saveWork(); state.lessonDetailId = null; renderView(); };
   }
+  if(ryReadLeft(a)){
+    doneBtn.id = "ryTurnIn";
+    var ryLine = document.createElement("div"); ryLine.id = "ryRead"; ryLine.style.cssText = "font-weight:800;text-align:center;margin:8px 0;font-size:15px";
+    els.view.appendChild(ryLine);
+  }
   els.view.appendChild(doneBtn);
+  if(doneBtn.id==="ryTurnIn") ryReadPaint(a);
 }
 
 /* Leader view is PIN-gated: a kid tapping the Leader tab shouldn't land straight in review/edit
@@ -39227,7 +39824,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-12-01.3";
+var APP_BUILD = "2026-12-01.4";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
@@ -39337,7 +39934,7 @@ function renderWhoGate(){
       : '<div class="who-gate-opt-avatar-fallback">'+(kd.name||"?").trim().slice(0,1).toUpperCase()+'</div>';
     btn.innerHTML = avatarHtmlStr + '<div class="who-gate-opt-name">'+escapeHtml(kd.name)+'</div>';
     btn.onclick = function(){
-      state.activeKid = k.id;
+      state.activeKid = k.id; state.ryOut = false; state.ryPanel = ""; state.ryLaunch = false; state.annaOut = false; state.annaMail = false; state.annaGear = false; state.annaLaunch = false;
       state.profileMenuOpen = false; state.tab = "home";
       whoGateEl.style.display = "none";
       renderAll();
