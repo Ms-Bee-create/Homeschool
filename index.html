@@ -31467,7 +31467,8 @@ var LESSON_PICTURES = [
  {"kid": "kid1", "title": "Moon Shapes You Can Eat \ud83c\udf19", "step": "See It Done", "src": "pictures/five-moon-shapes.webp", "w": 1024, "h": 1536, "alt": "See It Done: Five Moon Shapes. 1: New 2: Crescent 3: First Quarter 4: Gibbous 5: Full"},
  {"kid": "kid1", "title": "Sky Detective: Big Unit Check \ud83d\udd2d", "step": "See It Done", "src": "pictures/sun-moon-star.webp", "w": 1024, "h": 1536, "alt": "See It Done: Star or Not?. 1: The Sun is a star. 2: A far star 3: Not a star 4: Shadows 5: Moon shapes"},
  {"kid": "kid1", "title": "Elevator Engineers: Up We Go! \ud83d\uded7", "step": "See It Done", "src": "pictures/elevator-lift.webp", "w": 1199, "h": 1312, "alt": "See It Done: A Stuffie Lift. 1: Read first, to meet real elevators. 2: Tie the string on Teddy's tummy. 3: Put Teddy behind the chair to start. 4: Lay the string over the chair's back. 5: Pull down to lift Teddy. Up! 6: Draw the lift and name its parts."},
- {"kid": "kid2", "title": "Machine Math: Fill the server room", "step": "See It Done", "src": "pictures/fill-server-room.png", "w": 1100, "h": 1090, "alt": "See It Done: fill a tiny room. 1: The floor is 4 across and 2 rows, 8 squares. 2: Server A covers 2 squares. 3: B, C and D fill the rest. 4: 4 servers x 2 squares = 8 squares, the same as the floor."}
+ {"kid": "kid2", "title": "Machine Math: Fill the server room", "step": "See It Done", "src": "pictures/fill-server-room.png", "w": 1100, "h": 1090, "alt": "See It Done: fill a tiny room. 1: The floor is 4 across and 2 rows, 8 squares. 2: Server A covers 2 squares. 3: B, C and D fill the rest. 4: 4 servers x 2 squares = 8 squares, the same as the floor."},
+ {"kid": "kid2", "title": "Machine Math: Measure the cables", "step": "See It Done", "src": "pictures/measure-cables.png", "w": 1100, "h": 1090, "alt": "See It Done: turn feet into inches. 1: 1 foot holds 12 inches. 2: a cable of 3 feet 2 inches is three groups of 12 plus 2. 3: 3 x 12 = 36, then 36 + 2 = 38 inches. 4: 1 meter is 100 centimeters, so 2 meters is 200 centimeters."}
 ];
 function lessonPictureFor(a, label){
   if(!a || !a.title) return null;
@@ -39905,7 +39906,7 @@ function syncAll(force){
 /* Self-update: every device checks a tiny file (version.json) now and then. If it names a newer build than the one running, the device reloads itself
    when it is safe (no lesson open, no quiz, nobody typing, idle for a few seconds), and until then shows a small "new version ready" bar.
    Bump APP_BUILD here AND in version.json together on every release (same value). */
-var APP_BUILD = "2026-12-01.7";
+var APP_BUILD = "2026-12-01.8";
 var newBuildSeen = null;
 function reloadForNewBuild(){
   try{ location.replace(location.pathname+"?v="+encodeURIComponent(newBuildSeen||"x")+"&t="+Date.now());   /* unique every time: a copy cached under an earlier ?v= address can never come back (16 Nov 2026) */ }catch(e){ location.reload(); }
